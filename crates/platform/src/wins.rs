@@ -74,6 +74,12 @@ fn overlay_style(ex: WINDOW_EX_STYLE) -> bool {
     click_through(ex) || ex.contains(WS_EX_NOACTIVATE)
 }
 
+// Tallgrass uses a transparent 1x1 proxy for its taskbar and Alt+Tab entry.
+// Click-through is relevant to hit testing, but does not disqualify that proxy.
+fn taskbar_style(ex: WINDOW_EX_STYLE, has_owner: impl FnOnce() -> bool) -> bool {
+    ex.contains(WS_EX_APPWINDOW) || (!ex.contains(WS_EX_TOOLWINDOW) && !ex.contains(WS_EX_NOACTIVATE) && !has_owner())
+}
+
 /// Would the taskbar show it?
 fn on_taskbar(h: HWND) -> bool {
     unsafe {
@@ -81,11 +87,7 @@ fn on_taskbar(h: HWND) -> bool {
             return false;
         }
         let ex = WINDOW_EX_STYLE(GetWindowLongW(h, GWL_EXSTYLE) as u32);
-        // A see-through, click-through window can still be an app on the taskbar: Tallgrass (2026-12-27)
-        // gives its taskbar button and Alt-Tab entry to a 1x1 transparent stub (LAYERED | TRANSPARENT).
-        // Windows looks at the title and the styles below, not at transparency, so neither do we.
-        let forced = ex.contains(WS_EX_APPWINDOW);
-        if !forced && (ex.contains(WS_EX_TOOLWINDOW) || ex.contains(WS_EX_NOACTIVATE) || GetWindow(h, GW_OWNER).is_ok_and(|o| !o.is_invalid())) {
+        if !taskbar_style(ex, || GetWindow(h, GW_OWNER).is_ok_and(|o| !o.is_invalid())) {
             return false;
         }
         // Apps may ask the taskbar to leave a window out.
@@ -706,6 +708,16 @@ mod tests {
         assert!(!bubble_size(screen, screen), "Task View");
         assert!(!bubble_size(RECT { left: 2200, top: 300, right: 3500, bottom: 700 }, screen), "Alt+Tab");
         assert!(!bubble_size(RECT::default(), screen));
+    }
+    #[test]
+    fn transparent_taskbar_proxy_is_not_a_tool_window() {
+        let proxy = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
+        assert!(taskbar_style(proxy, || false));
+        assert!(overlay_style(proxy));
+        assert!(!taskbar_style(proxy | WS_EX_TOOLWINDOW, || false));
+        assert!(!taskbar_style(proxy | WS_EX_NOACTIVATE, || false));
+        assert!(!taskbar_style(proxy, || true));
+        assert!(taskbar_style(proxy | WS_EX_APPWINDOW, || true));
     }
     #[test]
     fn click_through_and_overlay_styles() {
