@@ -177,6 +177,13 @@ mod tests {
         st
     }
     #[test]
+    fn steam_search_preserves_the_launch_uri() {
+        let mut st = state();
+        let id = "steam://rungameid/730";
+        st.apps.push(smooth_platform::apps::App { id: id.into(), name: "Counter-Strike 2".into(), ..Default::default() });
+        assert!(matches!(&results(&st, "counter")[0].act, Act::Launch(uri) if uri == id));
+    }
+    #[test]
     fn the_obvious_answer_comes_first() {
         let st = state();
         let first = |q: &str| results(&st, q)[0].title.clone();

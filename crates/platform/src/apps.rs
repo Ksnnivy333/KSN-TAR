@@ -349,9 +349,33 @@ fn steam_icon(app: &str, px: i32) -> Option<Pixels> {
     }
 }
 
+// Steam shortcuts use a URI. Keep this exception out of the general URL opener.
+fn launch_steam(id: &str, open: impl FnOnce(&str) -> bool) -> bool {
+    let Some(raw) = id.strip_prefix(STEAM) else { return false };
+    let Ok(app) = raw.parse::<u32>() else { return false };
+    if app == 0 || raw != app.to_string() { return false; }
+    open(id)
+}
+
+#[test]
+fn steam_launch_only_dispatches_game_ids() {
+    let game = "steam://rungameid/730";
+    assert!(launch_steam(game, |url| url == game));
+    assert!(!launch_steam(game, |_| false));
+    for bad in ["steam://uninstall/730", "steam://open/store", "steam://rungameid/", "steam://rungameid/0",
+                "steam://rungameid/+730", "steam://rungameid/4294967296", "steam://rungameid/730/extra",
+                "steam://rungameid/730 -arg", "steam://rungameid/730?x", "https://example.org"] {
+        assert!(!launch_steam(bad, |_| panic!("unexpected Steam dispatch")));
+    }
+}
+
 pub fn launch(id: &str, admin: bool) -> bool {
     if id.starts_with("steam:") {
-        return crate::util::open(id);
+        return launch_steam(id, |url| unsafe {
+            let show = windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+            let result = ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, show);
+            result.0 as isize > 32
+        });
     }
     let direct = id.contains(":\\");
     if admin && !direct {
