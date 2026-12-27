@@ -14,12 +14,28 @@
 
 ## Instalar
 
-1. [Descarga ksn-tar-Setup-x64.exe](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe) y ábrelo en Windows 11 x64.
-2. Elige el idioma y sigue el asistente. Se instala para tu usuario y puedes añadir un acceso al escritorio.
-3. Abre **ksn-tar** desde Inicio. Si quieres probarlo junto a la barra de Windows, desmarca la opción de abrir al terminar y busca **ksn-tar (probar junto a la barra de Windows)** en Inicio.
+> [!IMPORTANT]
+> **¿Por qué aparece «Windows protegió su PC»?** El instalador y la aplicación aún no tienen firma digital, por lo que Windows no puede verificar el editor. [Microsoft Defender SmartScreen](https://learn.microsoft.com/es-es/windows/apps/package-and-deploy/smartscreen-reputation) también tiene en cuenta la reputación de cada archivo y puede mostrar este aviso al abrir una versión nueva.
 
-> [!NOTE]
-> El instalador no tiene firma de editor. Windows puede mostrar un aviso. Descárgalo desde este repositorio y comprueba el SHA-256 en los archivos de la publicación si necesitas verificar la descarga.
+1. [Descarga ksn-tar-Setup-x64.exe para Windows 11 x64](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe) desde este repositorio. No necesitas descomprimir nada.
+2. Abre el instalador. Si SmartScreen indica que la aplicación es desconocida, pulsa **Más información**. Comprueba que el archivo se llama `ksn-tar-Setup-x64.exe` y que lo descargaste de **Ksnnivy333/KSN-TAR**. Si confías en la descarga, elige **Ejecutar de todas formas**.
+3. Elige el idioma y sigue el asistente. La instalación se realiza para tu usuario y puedes añadir un acceso al escritorio.
+4. Abre **ksn-tar** desde Inicio. Para probarla junto a la barra de Windows, desmarca la opción de abrir al terminar y busca **ksn-tar (probar junto a la barra de Windows)** en Inicio.
+
+Si Windows detecta una amenaza concreta o bloquea la ejecución sin ofrecerte la opción de continuar, detén la instalación. Mantén activados SmartScreen y el antivirus.
+
+<details>
+<summary>Cómo comprobar la descarga antes de abrirla</summary>
+
+En la carpeta donde guardaste el instalador, haz clic derecho en un espacio vacío, selecciona **Abrir en Terminal** y ejecuta en PowerShell
+
+```powershell
+Get-FileHash .\ksn-tar-Setup-x64.exe -Algorithm SHA256
+```
+
+Compara el valor de **Hash** con el SHA-256 que GitHub muestra junto al instalador en **Assets** de [la misma versión](https://github.com/Ksnnivy333/KSN-TAR/releases). Si los valores difieren, no abras el archivo.
+
+</details>
 
 ## Personaliza tu escritorio
 
@@ -111,4 +127,10 @@ Para publicar, actualiza la versión en Cargo.toml, regenera Cargo.lock con carg
 
 ---
 
-**[GPL-3.0-only](LICENSE)** · Proyecto independiente derivado de [Smooth](https://github.com/fursonek/smooth/tree/f8599a83c7216d11eca02cb884f4af203839281f), de Smooth contributors. Modificado el 27 de diciembre de 2026 para personalizar el cristal, la barra, los controles de privacidad, la distribución y el actualizador.
+## Créditos
+
+**ksn-tar** · Hecho por [KSnivy333](https://github.com/Ksnnivy333), basado en el proyecto original [Smooth](https://github.com/fursonek/smooth) de [fursonek](https://github.com/fursonek) y sus colaboradores.
+
+Esta versión independiente parte del [código original de Smooth](https://github.com/fursonek/smooth/tree/f8599a83c7216d11eca02cb884f4af203839281f). El 27 de diciembre de 2026 se modificaron el efecto de cristal, la barra, los controles de privacidad, la distribución y el actualizador.
+
+**Licencia** · [GPL-3.0-only](LICENSE)
