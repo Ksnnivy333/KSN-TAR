@@ -27,6 +27,10 @@ DisableReadyPage=no
 UninstallDisplayName={#Product}
 UninstallDisplayIcon={app}\{#Exe}
 SetupIconFile=ksn-tar.ico
+#ifdef KsnSigned
+SignTool=ksnsign
+SignedUninstaller=yes
+#endif
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes

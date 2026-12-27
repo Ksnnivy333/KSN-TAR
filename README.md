@@ -101,6 +101,8 @@ $version = ((cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).pac
 ISCC.exe "/DAppVersion=$version" installer/ksn-tar.iss
 ~~~
 
+Para preparar una versión con certificado de editor, consulta la [guía de firma de código](installer/FIRMA.md). El flujo automático actual genera archivos sin firma de editor.
+
 El último paso requiere Inno Setup 6.7.4 en el PATH y genera **ksn-tar-Setup-x64.exe**. El binario portátil se puede usar directamente tras la compilación.
 
 Para publicar, actualiza la versión en Cargo.toml, regenera Cargo.lock con cargo check y escribe las novedades en NOTAS.md. Sube el cambio a main y ejecuta [Publicar ksn-tar](https://github.com/Ksnnivy333/KSN-TAR/actions/workflows/release.yml) o envía la etiqueta vX.Y.Z correspondiente. El flujo compila, prueba la instalación y desinstalación en Windows y publica los archivos de la versión.
