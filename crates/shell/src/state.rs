@@ -14,7 +14,7 @@ use smooth_core::tasks::Task;
 use smooth_core::usage::Plan;
 use smooth_platform as os;
 use smooth_platform::image::Pixels;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -381,6 +381,8 @@ pub struct State {
     /// The same pins as Windows keeps them.
     pub shortcuts: Vec<smooth_core::tasks::Shortcut>,
     pub icons: RefCell<HashMap<String, Option<Rc<Bitmap>>>>,
+    thumbnail_use: HashMap<String, Cell<u64>>,
+    thumbnail_clock: Cell<u64>,
     pub wanted: RefCell<HashSet<String>>,
 
     pub track: Option<os::media::Track>,
@@ -483,6 +485,8 @@ impl State {
             taskbar_pins: vec![],
             shortcuts: vec![],
             icons: Default::default(),
+            thumbnail_use: Default::default(),
+            thumbnail_clock: Default::default(),
             wanted: Default::default(),
             track: None,
             players: vec![],
@@ -564,21 +568,59 @@ impl State {
         let kept = |id: &u64| self.stash.get(*id).is_some_and(|i| i.pinned);
         self.clips.iter().position(|id| !kept(id)).filter(|_| self.draft(Field::Clips).trim().is_empty()).unwrap_or(0)
     }
+    // Panel thumbnails are up to 280×280 BGRA. Allow at least 26 at full size.
+    const THUMBNAIL_BYTES: usize = 8 * 1024 * 1024;
+
+    fn touch_thumbnail(&self, last: &Cell<u64>) {
+        let next = self.thumbnail_clock.get() + 1;
+        self.thumbnail_clock.set(next);
+        last.set(next);
+    }
+
     pub fn trim_thumbnails(&mut self) {
+        self.thumbnail_use.clear();
         self.icons.get_mut().retain(|key, _| !crate::icons::panel_thumbnail(key));
+    }
+
+    fn budget_thumbnails(&mut self, newest: String) {
+        let stamp = Cell::new(0);
+        self.touch_thumbnail(&stamp);
+        self.thumbnail_use.insert(newest, stamp);
+        let icons = self.icons.get_mut();
+        // Other paths can invalidate entries (DPI changes, deleted clips).
+        // Reconcile on decode, never on a frame or for ordinary app icons.
+        let mut bytes = 0;
+        self.thumbnail_use.retain(|key, _| {
+            let Some(Some(image)) = icons.get(key) else { return false };
+            bytes += image.bgra.capacity();
+            true
+        });
+        while bytes > Self::THUMBNAIL_BYTES && self.thumbnail_use.len() > 1 {
+            let oldest = self.thumbnail_use.iter().min_by_key(|(_, stamp)| stamp.get()).unwrap().0.clone();
+            self.thumbnail_use.remove(&oldest);
+            if let Some(Some(image)) = icons.remove(&oldest) {
+                bytes -= image.bgra.capacity();
+            }
+        }
     }
 
     pub fn receive_icon(&mut self, key: String, pixels: Option<Pixels>) -> bool {
         let icons = self.icons.get_mut();
+        let thumbnail = crate::icons::panel_thumbnail(&key);
         // A slow decoder can finish after the idle trim dropped its pending entry.
-        if crate::icons::panel_thumbnail(&key) && !icons.contains_key(&key) {
+        if thumbnail && !icons.contains_key(&key) {
             return false;
         }
         // Whatever is still in use will be asked for again.
         if icons.len() > 500 {
             icons.retain(|k, _| k.starts_with("tray:"));
+            self.thumbnail_use.clear();
         }
+        let loaded = (thumbnail && pixels.is_some()).then(|| key.clone());
         icons.insert(key, pixels.map(|p| Bitmap::new(p.w, p.h, p.bgra)));
+        if let Some(key) = loaded {
+            self.budget_thumbnails(key);
+        }
         true
     }
 
@@ -586,7 +628,14 @@ impl State {
     pub fn icon(&self, key: &str) -> Option<Rc<Bitmap>> {
         let icons = self.icons.borrow();
         match icons.get(key) {
-            Some(i) => i.clone(),
+            Some(i) => {
+                if crate::icons::panel_thumbnail(key) {
+                    if let Some(last) = self.thumbnail_use.get(key) {
+                        self.touch_thumbnail(last);
+                    }
+                }
+                i.clone()
+            }
             None => {
                 self.wanted.borrow_mut().insert(key.to_string());
                 None
@@ -722,10 +771,11 @@ mod tests {
             }
         }
         let bytes = |st: &State| st.icons.borrow().values().flatten().map(|b| b.bgra.len()).sum::<usize>();
-        assert_eq!(bytes(&st), 16 + 60 * (280 * 157 + 256 * 144) * 4);
-        let weak = Rc::downgrade(&st.icon("wall:0").unwrap());
+        assert_eq!(bytes(&st), 16 + 56 * 256 * 144 * 4);
+        let weak = Rc::downgrade(&st.icon("preview:59").unwrap());
         st.icons.get_mut().insert("preview:slow".into(), None);
         st.trim_thumbnails();
+        assert!(st.thumbnail_use.is_empty());
         assert!(weak.upgrade().is_none());
         assert!(!st.receive_icon("preview:slow".into(), pixel()));
         assert_eq!(bytes(&st), 16);
@@ -735,6 +785,27 @@ mod tests {
         st.icons.get_mut().insert("wall:0".into(), None);
         assert!(st.receive_icon("wall:0".into(), pixel()));
         assert!(st.icon("wall:0").is_some());
+    }
+
+    #[test]
+    fn thumbnail_budget_prefers_recent_hits_and_ignores_invalidated_entries() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        let add = |st: &mut State, n| {
+            let key = format!("preview:{n}");
+            st.icons.get_mut().insert(key.clone(), None);
+            assert!(st.receive_icon(key, Some(Pixels { w: 256, h: 256, bgra: vec![0; 256 * 256 * 4] })));
+        };
+        for n in 0..32 {
+            add(&mut st, n);
+        }
+        assert!(st.icon("preview:0").is_some());
+        add(&mut st, 32);
+        assert!(st.icon("preview:0").is_some());
+        assert!(!st.icons.get_mut().contains_key("preview:1"));
+        st.icons.get_mut().remove("preview:2");
+        add(&mut st, 33);
+        assert_eq!(st.thumbnail_use.len(), 32);
+        assert!(st.icon("preview:3").is_some());
     }
 
     #[test]
