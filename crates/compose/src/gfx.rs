@@ -22,6 +22,8 @@ pub struct Gfx {
     device: RefCell<ID2D1Device>,
     d3d: RefCell<ID3D11Device>,
     surfaces: CompositionGraphicsDevice,
+    // Large transient surfaces share the renderer, but not the bar's atlas.
+    panels: RefCell<Option<Rc<CompositionGraphicsDevice>>>,
     pub shared: Rc<Shared>,
     /// Bumped when the graphics device is replaced; every surface must be painted again.
     generation: Cell<u64>,
@@ -53,7 +55,7 @@ impl Gfx {
             let d3d = d3d_device()?;
             let device = factory.CreateDevice(&d3d.cast::<IDXGIDevice>()?)?;
             let surfaces = compositor.cast::<ICompositorInterop>()?.CreateGraphicsDevice(&device)?;
-            Ok(Rc::new(Gfx { compositor, shared: Rc::new(Shared::new(&factory)?), factory, device: RefCell::new(device), d3d: RefCell::new(d3d), surfaces, generation: Cell::new(1) }))
+            Ok(Rc::new(Gfx { compositor, shared: Rc::new(Shared::new(&factory)?), factory, device: RefCell::new(device), d3d: RefCell::new(d3d), surfaces, panels: Default::default(), generation: Cell::new(1) }))
         }
     }
     /// Only what is needed to measure text.
@@ -73,6 +75,9 @@ impl Gfx {
                 let d3d = d3d_device()?;
                 let device = self.factory.CreateDevice(&d3d.cast::<IDXGIDevice>()?)?;
                 self.surfaces.cast::<ICompositionGraphicsDeviceInterop>()?.SetRenderingDevice(&device)?;
+                if let Some(panels) = self.panels.borrow().as_ref() {
+                    panels.cast::<ICompositionGraphicsDeviceInterop>()?.SetRenderingDevice(&device)?;
+                }
                 *self.d3d.borrow_mut() = d3d;
                 *self.device.borrow_mut() = device;
                 Ok(())
@@ -85,6 +90,16 @@ impl Gfx {
     }
     /// Give back memory kept for speed; called when nothing is open.
     pub fn trim(&self) {
+        // A fading page can still own layers. Only close an unused atlas.
+        let mut panels = self.panels.borrow_mut();
+        if let Some(pool) = panels.take() {
+            let _ = pool.Trim();
+            match Rc::try_unwrap(pool) {
+                Ok(unused) => { let _ = unused.Close(); }
+                Err(active) => *panels = Some(active),
+            }
+        }
+        drop(panels);
         // Composition retains backing allocations independently of Direct2D
         // and DXGI. Return unused surfaces after the panel animation has ended.
         let _ = self.surfaces.Trim();
@@ -97,6 +112,7 @@ impl Gfx {
     }
     pub fn layer(self: &Rc<Self>) -> Result<Layer> {
         Ok(Layer {
+            panel: None,
             visual: self.compositor.CreateSpriteVisual()?,
             brush: self.compositor.CreateSurfaceBrush()?,
             gfx: self.clone(),
@@ -104,6 +120,17 @@ impl Gfx {
             size: Cell::new((0, 0)),
             painted: Cell::new(0),
         })
+    }
+    pub fn panel_layer(self: &Rc<Self>) -> Result<Layer> {
+        let mut layer = self.layer()?;
+        let mut panels = self.panels.borrow_mut();
+        if panels.is_none() {
+            // Fall back to the main device if the extra atlas is unavailable.
+            let device = self.compositor.cast::<ICompositorInterop>()?;
+            *panels = unsafe { device.CreateGraphicsDevice(&*self.device.borrow()) }.ok().map(Rc::new);
+        }
+        layer.panel = panels.clone();
+        Ok(layer)
     }
     /// Paint into memory instead of on screen. Pixels are premultiplied BGRA.
     pub fn offscreen(&self, w: u32, h: u32, scale: f32, draw: impl FnOnce(&mut Painter)) -> Result<Vec<u8>> {
@@ -139,6 +166,7 @@ pub struct Layer {
     brush: CompositionSurfaceBrush,
     gfx: Rc<Gfx>,
     surface: RefCell<Option<CompositionDrawingSurface>>,
+    panel: Option<Rc<CompositionGraphicsDevice>>,
     size: Cell<(i32, i32)>,
     painted: Cell<u64>,
 }
@@ -150,7 +178,8 @@ impl Layer {
         unsafe {
             let mut slot = self.surface.borrow_mut();
             if slot.is_none() {
-                let s = self.gfx.surfaces.CreateDrawingSurface(Size { Width: px.0 as f32, Height: px.1 as f32 }, DirectXPixelFormat::B8G8R8A8UIntNormalized, DirectXAlphaMode::Premultiplied)?;
+                let device = self.panel.as_deref().unwrap_or(&self.gfx.surfaces);
+                let s = device.CreateDrawingSurface(Size { Width: px.0 as f32, Height: px.1 as f32 }, DirectXPixelFormat::B8G8R8A8UIntNormalized, DirectXAlphaMode::Premultiplied)?;
                 self.brush.SetSurface(&s)?;
                 self.brush.SetStretch(CompositionStretch::None)?;
                 self.brush.SetHorizontalAlignmentRatio(0.0)?;

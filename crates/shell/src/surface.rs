@@ -127,7 +127,7 @@ impl Body {
             let (y, h) = strip(i, self.total, k);
             let fresh = !self.strips.contains_key(&i);
             if fresh {
-                self.strips.insert(i, cx.gfx.layer()?);
+                self.strips.insert(i, cx.gfx.panel_layer()?);
             }
             let l = &self.strips[&i];
             let out = &mut self.out;
@@ -274,10 +274,10 @@ pub struct Page {
 }
 
 impl Page {
-    fn new(cx: &Cx, glass: &Glass) -> Result<Page> {
+    fn new(cx: &Cx, glass: &Glass, what: &What) -> Result<Page> {
         let c = &cx.gfx.compositor;
         let (root, above) = (c.CreateContainerVisual()?, c.CreateContainerVisual()?);
-        let chrome = cx.gfx.layer()?;
+        let chrome = if matches!(what, What::Island(_)) { cx.gfx.layer()? } else { cx.gfx.panel_layer()? };
         root.Children()?.InsertAtTop(&chrome.visual)?;
         glass.content.Children()?.InsertAtTop(&root)?;
         glass.above.Children()?.InsertAtTop(&above)?;
@@ -819,7 +819,7 @@ impl Surface {
         }
         glass.style(style, &cx.st.pal)?;
         glass.set_anchor(anchor.0, anchor.1)?;
-        let mut s = Surface { what: what.clone(), key: views::key(cx.st, what), swapped: false, page: Page::new(cx, &glass)?, glass, old: vec![], rect: r };
+        let mut s = Surface { what: what.clone(), key: views::key(cx.st, what), swapped: false, page: Page::new(cx, &glass, what)?, glass, old: vec![], rect: r };
         s.glass.move_to(s.shape(cx, r), None)?;
         s.page.paint(cx, &s.glass, what, r, false)?;
         Ok(s)
@@ -845,7 +845,7 @@ impl Surface {
         } else if change == views::Change::Page {
             self.key = key;
             let ring = self.page.ring.as_ref().and_then(|f| f.at());
-            let mut next = Page::new(cx, &self.glass)?;
+            let mut next = Page::new(cx, &self.glass, what)?;
             // The selection frame crosses over from the old page.
             if let Some(at) = ring {
                 let f = Frame::new(cx.gfx, (px(r, cx.scale).w, px(r, cx.scale).h), (2.0 * cx.scale).round(), cx.st.pal.accent)?;
@@ -885,7 +885,7 @@ impl Surface {
         for (p, _) in self.old.drain(..) {
             p.remove(&self.glass);
         }
-        let mut next = Page::new(cx, &self.glass)?;
+        let mut next = Page::new(cx, &self.glass, &self.what)?;
         next.paint(cx, &self.glass, &self.what, self.rect, false)?;
         if let (Some(b), Some(old)) = (&mut next.body, &self.page.body) {
             b.resume(cx, &self.what, old.scroll)?;
