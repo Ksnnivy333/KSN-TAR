@@ -81,9 +81,9 @@ fn on_taskbar(h: HWND) -> bool {
             return false;
         }
         let ex = WINDOW_EX_STYLE(GetWindowLongW(h, GWL_EXSTYLE) as u32);
-        if click_through(ex) {
-            return false;
-        }
+        // A see-through, click-through window can still be an app on the taskbar: Tallgrass (2026-12-27)
+        // gives its taskbar button and Alt-Tab entry to a 1x1 transparent stub (LAYERED | TRANSPARENT).
+        // Windows looks at the title and the styles below, not at transparency, so neither do we.
         let forced = ex.contains(WS_EX_APPWINDOW);
         if !forced && (ex.contains(WS_EX_TOOLWINDOW) || ex.contains(WS_EX_NOACTIVATE) || GetWindow(h, GW_OWNER).is_ok_and(|o| !o.is_invalid())) {
             return false;
