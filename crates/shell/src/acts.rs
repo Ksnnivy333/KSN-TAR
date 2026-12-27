@@ -385,6 +385,12 @@ impl App {
                 crate::pick::colour(&self.link);
             }
             Act::Quit => self.quit(),
+            Act::RestartAdmin => {
+                if self.st.cfg.general.request_admin && !self.run.trial && !self.run.hands_off && !self.st.update.busy() {
+                    self.save();
+                    if crate::request_admin() { self.quit(); }
+                }
+            }
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();
                 pids.dedup();

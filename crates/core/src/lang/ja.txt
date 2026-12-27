@@ -578,3 +578,7 @@ Credits = クレジット
 Made by KSnivy333 = 制作：KSnivy333
 Based on Smooth = Smooth をベースに開発
 Original by fursonek and contributors = 原作：fursonek とコントリビューター
+Permissions = 権限
+Ask Windows at each launch = 起動時に毎回 Windows に許可を求める
+Apps opened from this bar may inherit its permissions. = このバーから起動したアプリは権限を継承する場合があります。
+Quit and reopen to apply changes = ksn-tar を終了して再起動してください

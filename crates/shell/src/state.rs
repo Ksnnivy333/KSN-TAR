@@ -237,6 +237,7 @@ pub enum Act {
     Update,
     ColorPicker,
     Quit,
+    RestartAdmin,
     RestartExplorer,
 }
 
@@ -365,6 +366,7 @@ pub struct State {
     /// Local time in seconds.
     pub now: i64,
     pub user: String,
+    pub trial: bool,
 
     pub apps: Vec<os::apps::App>,
     pub wins: Vec<os::wins::Win>,
@@ -468,6 +470,7 @@ impl State {
             engine_colors: vec![],
             now,
             user: String::new(),
+            trial: false,
             apps: vec![],
             wins: vec![],
             owner: Default::default(),

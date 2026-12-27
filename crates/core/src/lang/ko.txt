@@ -577,3 +577,7 @@ Credits = 제작진
 Made by KSnivy333 = 제작: KSnivy333
 Based on Smooth = Smooth 기반
 Original by fursonek and contributors = 원작: fursonek 및 기여자
+Permissions = 권한
+Ask Windows at each launch = 시작할 때마다 Windows에 권한 요청
+Apps opened from this bar may inherit its permissions. = 이 표시줄에서 연 앱은 권한을 상속할 수 있습니다.
+Quit and reopen to apply changes = ksn-tar를 종료하고 다시 여세요

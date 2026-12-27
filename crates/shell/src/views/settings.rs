@@ -398,6 +398,15 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Windows shows its own banners too"), tr("You can switch them off there"), tr("Open settings"), Act::Url("ms-settings:notifications".into()));
         }
         Page::Keys => {
+            let admin = crate::is_admin();
+            l.section(tr("Permissions"));
+            l.toggle(tr("Run as administrator"), tr("Ask Windows at each launch"), cfg.general.request_admin, |c| c.general.request_admin ^= true);
+            l.note(tr("Apps opened from this bar may inherit its permissions."));
+            if admin {
+                l.button(tr("As administrator"), tr("Quit and reopen to apply changes"), tr("Quit"), Act::Quit);
+            } else if cfg.general.request_admin && !st.trial && !st.update.busy() {
+                l.button(tr("Normal"), "ksn-tar · UAC", &format!("{} ksn-tar", tr("Restart")), Act::RestartAdmin);
+            }
             l.section(tr("Taken over from Windows"));
             l.toggle(tr("Windows key"), tr("Start, Win+1–9, Win+A, Win+N, Win+B, Win+S"), cfg.general.win_key, |c| c.general.win_key ^= true);
             l.toggle("Alt+Tab", tr("Live window switcher; type to filter, Del closes"), cfg.general.alt_tab, |c| c.general.alt_tab ^= true);
@@ -524,8 +533,8 @@ fn rows(l: &mut List, p: Page) {
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
             l.section(tr("Credits"));
-            l.button(smooth_core::APP, tr("Made by KSnivy333"), "GitHub", Act::Url(format!("https://github.com/{}", smooth_core::release::REPO)));
-            l.button(tr("Based on Smooth"), tr("Original by fursonek and contributors"), "GitHub", Act::Url("https://github.com/fursonek/smooth".into()));
+            l.button(smooth_core::APP, tr("Made by KSnivy333"), tr("Copy link"), Act::Copy(format!("https://github.com/{}", smooth_core::release::REPO)));
+            l.button(tr("Based on Smooth"), tr("Original by fursonek and contributors"), tr("Copy link"), Act::Copy("https://github.com/fursonek/smooth".into()));
         }
     }
 }

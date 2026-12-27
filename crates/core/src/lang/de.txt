@@ -576,3 +576,7 @@ Credits = Mitwirkende
 Made by KSnivy333 = Erstellt von KSnivy333
 Based on Smooth = Basiert auf Smooth
 Original by fursonek and contributors = Original von fursonek und Mitwirkenden
+Permissions = Berechtigungen
+Ask Windows at each launch = Windows bei jedem Start fragen
+Apps opened from this bar may inherit its permissions. = Über diese Leiste gestartete Apps können ihre Rechte erben.
+Quit and reopen to apply changes = ksn-tar schließen und erneut öffnen

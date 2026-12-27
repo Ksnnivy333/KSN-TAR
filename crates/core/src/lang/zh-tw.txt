@@ -578,3 +578,7 @@ Credits = 致謝
 Made by KSnivy333 = 作者：KSnivy333
 Based on Smooth = 基於 Smooth
 Original by fursonek and contributors = 原作者：fursonek 和貢獻者
+Permissions = 權限
+Ask Windows at each launch = 每次啟動時向 Windows 要求權限
+Apps opened from this bar may inherit its permissions. = 從此列開啟的應用程式可能會繼承其權限。
+Quit and reopen to apply changes = 結束並重新開啟 ksn-tar 以套用變更

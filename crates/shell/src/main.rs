@@ -57,7 +57,12 @@ fn main() {
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     smooth_core::i18n::set_language(util::system_look().language);
     match first {
-        "" | "--try" => run(first == "--try"),
+        "" | "--try" => run(first == "--try", true),
+        "--admin-session" => {
+            if let Ok(pid) = arg(1).parse::<u32>() {
+                if guard::ended(pid, Duration::from_secs(30)) { run(false, false); }
+            }
+        }
         "--render" => {
             if let Err(e) = render::run(&args[1..]) {
                 eprintln!("{e}");
@@ -66,7 +71,7 @@ fn main() {
         }
         "--after-update" => {
             if let Ok(pid) = arg(1).parse::<u32>() {
-                if guard::ended(pid, Duration::from_secs(30)) { run(arg(2) == "--try"); }
+                if guard::ended(pid, Duration::from_secs(30)) { run(arg(2) == "--try", true); }
             }
         }
         "--guard" => guard::detach(arg(1).parse().unwrap_or(0)),
@@ -98,7 +103,19 @@ fn main() {
     }
 }
 
-fn run(trial: bool) {
+fn is_admin() -> bool {
+    static STATUS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *STATUS.get_or_init(|| smooth_platform::wins::elevated(std::process::id()))
+}
+
+fn request_admin() -> bool {
+    if is_admin() || std::env::var_os("SMOOTH_TEST").is_some() { return false; }
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let Some(path) = exe.to_str() else { return false };
+    util::local_path(path) && util::run(path, &format!("--admin-session {}", std::process::id()), true)
+}
+
+fn run(trial: bool, allow_prompt: bool) {
     if install::launch_renamed(trial) { return; }
     let since = Instant::now();
     while !guard::alone() {
@@ -109,6 +126,11 @@ fn run(trial: bool) {
             _ => std::thread::sleep(Duration::from_millis(50)),
         }
     }
+    // Acquire the single-instance lock before prompting. The elevated child waits
+    // for this process to release it. Cancellation continues normally.
+    if allow_prompt && !trial && !is_admin()
+        && smooth_core::config::Config::load(&app::file("config.toml")).general.request_admin
+        && request_admin() { return; }
     if !trial { install::adopt_startup_path(); }
     let var = |k: &str| std::env::var(k).ok();
     let screens = var("SMOOTH_SCREEN").map_or(0, |s| s.split(',').filter_map(|n| n.trim().parse::<u32>().ok()).filter(|n| *n < 32).fold(0, |bits, n| bits | 1 << n));

@@ -578,3 +578,7 @@ Credits = Katkıda bulunanlar
 Made by KSnivy333 = Geliştiren: KSnivy333
 Based on Smooth = Smooth tabanlı
 Original by fursonek and contributors = Orijinal: fursonek ve katkıda bulunanlar
+Permissions = İzinler
+Ask Windows at each launch = Her açılışta Windows’tan izin iste
+Apps opened from this bar may inherit its permissions. = Bu çubuktan açılan uygulamalar izinlerini devralabilir.
+Quit and reopen to apply changes = ksn-tar uygulamasını kapatıp yeniden açın

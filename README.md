@@ -67,6 +67,15 @@ En **Barra**, oculta módulos y ajusta cada tamaño del 50 % al 150 %. Pulsa el 
 | **Inicio** | Pulsa la tecla Windows para abrir el menú desde el grupo de aplicaciones. |
 | **Varios monitores** | La barra reserva espacio para las ventanas maximizadas sin cambiar la resolución. |
 
+## Tecla Windows en juegos y permisos
+
+Si un juego se ejecuta como administrador, Windows puede impedir que ksn-tar abra su propio menú de Inicio. Primero comprueba que **Ajustes → Atajos → Tecla Windows** esté activada.
+
+Para pedir permisos cada vez que abras la barra, activa **Ajustes → Atajos → Ejecutar como administrador** y pulsa **Reiniciar ksn-tar**. Windows te pedirá confirmación. Si cancelas, ksn-tar seguirá en modo normal y volverá a preguntarte en el siguiente inicio. El modo de prueba no solicita permisos.
+
+> [!WARNING]
+> Esta opción viene desactivada. Actívala solo si la necesitas y confías en el archivo. Las aplicaciones que abras desde la barra podrían heredar sus permisos. Para volver al modo normal, desactiva la opción, pulsa **Salir** y abre ksn-tar desde Inicio.
+
 ## Actualizar
 
 Al iniciar, la aplicación comprueba si hay una versión estable más reciente en GitHub. Pulsa el aviso para leer las novedades y **Actualizar ahora** para instalar. La descarga se verifica por tamaño y SHA-256 antes de reiniciar.

@@ -162,6 +162,8 @@ pub struct General {
     pub welcomed: bool,
     /// Ask GitHub for new versions.
     pub check_updates_on_start: bool,
+    /// Ask Windows for elevation on normal launches, never in trial mode.
+    pub request_admin: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -352,6 +354,7 @@ impl Default for General {
             week_starts_monday: true,
             welcomed: false,
             check_updates_on_start: true,
+            request_admin: false,
         }
     }
 }
@@ -669,4 +672,15 @@ fn startup_update_preference_migrates_and_persists() {
     assert!(cfg.general.welcomed && cfg.general.check_updates_on_start);
     cfg.general.check_updates_on_start = false;
     assert!(!Config::parse(&toml::to_string(&cfg).unwrap()).general.check_updates_on_start);
+}
+
+#[test]
+fn elevation_is_opt_in_and_reversible() {
+    let mut cfg = Config::parse("[general]\nwelcomed = true");
+    assert!(!cfg.general.request_admin);
+    for enabled in [true, false] {
+        cfg.general.request_admin = enabled;
+        cfg = Config::parse(&toml::to_string(&cfg).unwrap());
+        assert_eq!(cfg.general.request_admin, enabled);
+    }
 }

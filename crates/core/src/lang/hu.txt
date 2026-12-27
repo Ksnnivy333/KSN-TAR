@@ -576,3 +576,7 @@ Credits = Készítők
 Made by KSnivy333 = Készítette KSnivy333
 Based on Smooth = A Smooth alapján
 Original by fursonek and contributors = Eredeti szerzők: fursonek és közreműködők
+Permissions = Engedélyek
+Ask Windows at each launch = Engedélykérés minden indításkor
+Apps opened from this bar may inherit its permissions. = A sávról indított alkalmazások örökölhetik a jogosultságait.
+Quit and reopen to apply changes = Zárd be és nyisd meg újra a ksn-tart

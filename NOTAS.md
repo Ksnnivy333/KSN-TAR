@@ -1,6 +1,7 @@
-## ksn-tar 0.9.2 · Windows 11 x64
+## ksn-tar 0.9.3 · Windows 11 x64
 
-En **Ajustes → Acerca de → Créditos** encontrarás los enlaces al proyecto de KSnivy333 y a Smooth, el original de fursonek y sus colaboradores.
+- En **Ajustes → Acerca de → Créditos** puedes copiar los enlaces al proyecto de KSnivy333 y a Smooth, el original de fursonek y sus colaboradores.
+- En **Ajustes → Atajos → Ejecutar como administrador** puedes pedir permisos en cada inicio. La opción viene desactivada. Si la necesitas para un juego, actívala y pulsa **Reiniciar ksn-tar**. Las aplicaciones que abras desde la barra podrían heredar esos permisos.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 
