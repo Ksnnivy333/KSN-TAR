@@ -1,0 +1,9 @@
+/target/
+*.exe
+*.exe.previous
+*.pending
+*.zip
+*.pdb
+.env*
+.vs/
+.idea/
