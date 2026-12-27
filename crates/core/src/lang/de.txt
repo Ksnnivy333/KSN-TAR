@@ -574,6 +574,7 @@ Check at startup = Beim Start prüfen
 Notify me when a new release is available = Benachrichtigen, wenn eine neue Version verfügbar ist
 Credits = Mitwirkende
 Made by KSnivy333 = Erstellt von KSnivy333
+Co-author = Mitautor
 Based on Smooth = Basiert auf Smooth
 Original by fursonek and contributors = Original von fursonek und Mitwirkenden
 Permissions = Berechtigungen
