@@ -383,6 +383,7 @@ pub struct State {
     pub icons: RefCell<HashMap<String, Option<Rc<Bitmap>>>>,
     thumbnail_use: HashMap<String, Cell<u64>>,
     thumbnail_clock: Cell<u64>,
+    thumbnail_frame: u64,
     pub wanted: RefCell<HashSet<String>>,
 
     pub track: Option<os::media::Track>,
@@ -487,6 +488,7 @@ impl State {
             icons: Default::default(),
             thumbnail_use: Default::default(),
             thumbnail_clock: Default::default(),
+            thumbnail_frame: u64::MAX,
             wanted: Default::default(),
             track: None,
             players: vec![],
@@ -577,6 +579,10 @@ impl State {
         last.set(next);
     }
 
+    pub fn begin_frame(&mut self) {
+        self.thumbnail_frame = self.thumbnail_clock.get();
+    }
+
     pub fn trim_thumbnails(&mut self) {
         self.thumbnail_use.clear();
         self.icons.get_mut().retain(|key, _| !crate::icons::panel_thumbnail(key));
@@ -596,7 +602,13 @@ impl State {
             true
         });
         while bytes > Self::THUMBNAIL_BYTES && self.thumbnail_use.len() > 1 {
-            let oldest = self.thumbnail_use.iter().min_by_key(|(_, stamp)| stamp.get()).unwrap().0.clone();
+            // Prefetched strips can span more than 8 MiB. Evicting a thumbnail
+            // still needed for the same paint would start a decode/repaint loop.
+            let (oldest, stamp) = self.thumbnail_use.iter().min_by_key(|(_, stamp)| stamp.get()).unwrap();
+            if stamp.get() > self.thumbnail_frame {
+                break;
+            }
+            let oldest = oldest.clone();
             self.thumbnail_use.remove(&oldest);
             if let Some(Some(image)) = icons.remove(&oldest) {
                 bytes -= image.bgra.capacity();
@@ -785,6 +797,26 @@ mod tests {
         st.icons.get_mut().insert("wall:0".into(), None);
         assert!(st.receive_icon("wall:0".into(), pixel()));
         assert!(st.icon("wall:0").is_some());
+    }
+
+    #[test]
+    fn a_large_visible_grid_does_not_reload_its_own_images() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        st.begin_frame();
+        for n in 0..33 {
+            let key = format!("preview:{n}");
+            st.icons.get_mut().insert(key.clone(), None);
+            st.receive_icon(key, Some(Pixels { w: 256, h: 256, bgra: vec![0; 256 * 256 * 4] }));
+        }
+        st.begin_frame();
+        for n in 0..33 {
+            assert!(st.icon(&format!("preview:{n}")).is_some());
+        }
+        assert!(st.wanted.borrow().is_empty());
+        st.begin_frame();
+        st.icons.get_mut().insert("preview:next".into(), None);
+        st.receive_icon("preview:next".into(), Some(Pixels { w: 256, h: 256, bgra: vec![0; 256 * 256 * 4] }));
+        assert_eq!(st.thumbnail_use.len(), 32);
     }
 
     #[test]

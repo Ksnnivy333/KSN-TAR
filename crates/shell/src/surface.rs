@@ -446,15 +446,24 @@ impl Page {
     /// Match the sprites on screen with the ones the view declared: move, change, add, remove.
     fn sprites(&mut self, cx: &Cx) -> Result<()> {
         let k = cx.scale;
+        if self.out.sprites.is_empty() && self.sprites.is_empty() {
+            return Ok(());
+        }
         let kids = self.above.Children()?;
         let list = std::mem::take(&mut self.out.sprites);
         let first = self.sprites.is_empty();
-        let mut old = std::mem::take(&mut self.sprites);
-        for s in &list {
+        let mut old = std::mem::replace(&mut self.sprites, HashMap::with_capacity(list.len()));
+        for s in list {
             let r = px(s.r, k);
-            let was = old.remove(&s.key);
-            let fresh = was.is_none();
-            let mut live = was.unwrap_or(Live { sprite: s.clone(), pic: None, dot: None });
+            let (key, mut live, fresh, draw_changed, width_changed) = match old.remove_entry(&s.key) {
+                Some((key, live)) => {
+                    let changed = live.sprite.draw != s.draw;
+                    let resized = live.sprite.r.w != s.r.w;
+                    (key, Live { sprite: s, ..live }, false, changed, resized)
+                }
+                None => (s.key.clone(), Live { sprite: s, pic: None, dot: None }, true, false, false),
+            };
+            let s = &live.sprite;
             let q = r.h / 2.0;
             match &s.draw {
                 Drawn::Dot(col) => {
@@ -464,13 +473,12 @@ impl Page {
                         live.dot = Some(f);
                     }
                     let d = live.dot.as_ref().unwrap();
-                    if live.sprite.draw != s.draw {
+                    if draw_changed {
                         d.color(cx.gfx, *col)?;
                     }
                     d.go(r, q, cx.motion.follow(), cx.motion.content_in())?;
                 }
                 _ => {
-                    let changed = live.sprite.draw != s.draw || live.sprite.r.w != s.r.w;
                     if live.pic.is_none() {
                         let (holder, l) = (cx.gfx.compositor.CreateContainerVisual()?, cx.gfx.layer()?);
                         holder.Children()?.InsertAtTop(&l.visual)?;
@@ -478,7 +486,7 @@ impl Page {
                         live.pic = Some((holder, l));
                     }
                     let (holder, l) = live.pic.as_ref().unwrap();
-                    if fresh || changed || l.stale() {
+                    if fresh || draw_changed || width_changed || l.stale() {
                         // Twice the pixels where the picture may grow.
                         let more = if s.magnify { 2.0 } else { 1.0 };
                         l.paint(s.r.w, s.r.h, k * more, |p| {
@@ -509,8 +517,7 @@ impl Page {
                     }
                 }
             }
-            live.sprite = s.clone();
-            self.sprites.insert(s.key.clone(), live);
+            self.sprites.insert(key, live);
         }
         let out = cx.motion.popover();
         for (_, l) in old {
@@ -525,7 +532,6 @@ impl Page {
             fade(&v, None, 0.0, out, Duration::ZERO)?;
             self.gone.push((self.above.clone(), v, Instant::now() + out));
         }
-        self.out.sprites = list;
         Ok(())
     }
     /// Put a held sprite under the pointer.

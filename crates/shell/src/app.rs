@@ -37,6 +37,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
     StartupCheck,
+    Previews,
     UpdateNotice,
     EngineTint,
     ReserveBar,
@@ -127,7 +128,7 @@ pub struct Services {
     pub light: Sender<power::Cmd>,
     pub power: Sender<power::Pick>,
     pub stats: Sender<StatsAsk>,
-    pub clips: Sender<()>,
+    pub clips: Option<Sender<()>>,
     pub loader: Loader,
 }
 impl Services {
@@ -271,7 +272,7 @@ impl App {
             light: power::brightness(link.post(Msg::Screens)),
             power: power::schemes(link.post(Msg::Schemes)),
             stats: jobs::stats(&link),
-            clips: jobs::clips(&link),
+            clips: None,
             loader: Loader::new(&link),
         };
         let mut a = App {
@@ -357,6 +358,8 @@ impl App {
             a.at(t, now);
         }
         a.arrived();
+        // Release transient startup allocations even if no panel is opened.
+        a.after(Tick::Trim, 5000);
         if a.st.cfg.general.check_updates_on_start && !run.hands_off {
             a.after(Tick::StartupCheck, 4000);
         }
@@ -451,6 +454,7 @@ impl App {
     }
 
     fn refresh(&mut self, dirty: u32) {
+        self.st.begin_frame();
         let mut failed = false;
         for s in &mut self.screens {
             failed |= s.refresh(&self.st, self.motion, &self.shown, dirty).is_err();
@@ -532,11 +536,11 @@ impl App {
             self.at(Tick::Pill, t);
         }
         let dance = self.visible && !self.game && playing && !self.motion.reduced && self.screens.iter().any(|s| s.has_wave());
-        let player = self.st.track.as_ref().filter(|_| dance).map(|t| t.app.clone());
-        if player != self.listening {
-            self.listening = player.clone();
+        let player = self.st.track.as_ref().filter(|_| dance).map(|t| t.app.as_str());
+        if player != self.listening.as_deref() {
+            self.listening = player.map(str::to_owned);
             if let Some(app) = player {
-                audio::listen(app, self.link.post(Msg::Levels));
+                audio::listen(app.to_owned(), self.link.post(Msg::Levels));
             } else {
                 audio::stop_listening();
                 self.st.levels = [0.0; os::audio::BANDS];
@@ -556,6 +560,7 @@ impl App {
                 }
             }
             Tick::UpdateNotice => self.notify_available(),
+            Tick::Previews => self.dirty |= topic::PREVIEWS,
             Tick::Minute => {
                 self.st.now = util::local_now();
                 self.dirty |= topic::CLOCK | topic::AGENDA;
@@ -772,7 +777,8 @@ impl App {
             Ev::Shell(code, h) => self.shell(code, h),
             Ev::Clipboard => {
                 if self.st.cfg.feeds.clipboard {
-                    let _ = self.to.clips.send(());
+                    let worker = self.to.clips.get_or_insert_with(|| jobs::clips(&self.link));
+                    let _ = worker.send(());
                 }
             }
             Ev::Settings(what) => {
@@ -1040,8 +1046,14 @@ impl App {
             Msg::Dragged => self.drag_on(),
             Msg::Taken(yes) => self.taken(yes),
             Msg::Icon(k, p) => {
+                let preview = k.starts_with("preview:");
                 if st.receive_icon(k, p) {
-                    self.dirty |= topic::ICONS;
+                    if preview {
+                        // Batch parallel decodes. after() keeps the earliest deadline.
+                        self.after(Tick::Previews, 16);
+                    } else {
+                        self.dirty |= topic::ICONS;
+                    }
                 }
             }
             Msg::Apps(v) => {
@@ -1454,14 +1466,14 @@ impl App {
             owner.insert(w.hwnd, id);
         }
         let pairs: Vec<(isize, String)> = list.iter().map(|w| (w.hwnd, owner[&w.hwnd].clone())).collect();
-        let pins = st.pins().to_vec();
+        let pins = st.cfg.bar.pins.as_deref().unwrap_or(&st.taskbar_pins);
         if st.cfg.bar.pins.is_none() && self.pins_were != pins {
             // The taskbar's pins arrive after the first look at the windows, and again with better ids. An arrangement
             // of one's own is in the settings.
-            smooth_core::tasks::pins_first(&mut st.order, &pins);
-            self.pins_were.clone_from(&pins);
+            smooth_core::tasks::pins_first(&mut st.order, pins);
+            pins.clone_into(&mut self.pins_were);
         }
-        let tasks = smooth_core::tasks::arrange(&mut st.order, &pins, &pairs, &st.cfg.bar.hidden_apps);
+        let tasks = smooth_core::tasks::arrange(&mut st.order, pins, &pairs, &st.cfg.bar.hidden_apps);
         for id in owner.values() {
             if id.contains(":\\") && !st.apps.iter().any(|a| a.id == *id) && !st.names.contains_key(id) {
                 st.names.insert(id.clone(), util::file_stem(id));
@@ -1494,7 +1506,8 @@ impl App {
         let foreground = wins::foreground();
         // Start takes focus from the game. Keep checking the window it will return to.
         let front = if self.game && self.panel().is_some() && self.before != 0 && self.screens.iter().any(|s| s.input == foreground) { self.before } else { foreground };
-        let mut covered: Vec<isize> = vec![];
+        let mut covered = std::mem::take(&mut self.covered);
+        covered.clear();
         self.reached.clear();
         for s in &self.screens {
             let reaches = |w: &wins::Win| !w.minimized && wins::reaches(w.hwnd, s.m.id, s.area(&self.st));
@@ -2212,6 +2225,9 @@ impl App {
         if g(&was) != g(&now) || was.bar.has_sections() != now.bar.has_sections() {
             self.take_over();
             self.look_around();
+        }
+        if !now.feeds.clipboard {
+            self.to.clips = None;
         }
         if !now.alerts.shots || !now.feeds.clipboard {
             self.drop_shot();

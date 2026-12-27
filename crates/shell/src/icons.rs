@@ -20,6 +20,14 @@ pub fn panel_thumbnail(key: &str) -> bool {
 /// Slow; runs on a worker thread. `window` is one of the app's, if it has any.
 pub fn load(key: &str, window: Option<isize>) -> Option<Pixels> {
     if let Some(p) = key.strip_prefix("preview:") {
+        // Our own PNGs need no shell thumbnail provider. Keep the system
+        // preview for other files and for images the decoder could not read.
+        let path = std::path::Path::new(p);
+        if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("png")) && path.starts_with(crate::app::file("stash")) {
+            if let Ok(pixels) = image::load(p, 256) {
+                return Some(pixels);
+            }
+        }
         return apps::preview(p, 256);
     }
     if let Some(p) = key.strip_prefix(BIG) {

@@ -42,6 +42,7 @@ pub mod topic {
     pub const VIEW: u32 = 1 << 22;
     pub const UPDATE: u32 = 1 << 23;
     pub const PLAYERS: u32 = 1 << 24;
+    pub const PREVIEWS: u32 = 1 << 25;
     pub const ALL: u32 = u32::MAX;
 }
 
@@ -85,11 +86,11 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
         What::Widget(_) => VIEW,
-        What::Home => MEDIA | TIMER | NOTES | ICONS | AGENDA | CLOCK | LISTS | EDIT | VIEW | UPDATE,
-        What::Start => SEARCH | ICONS | APPS | EDIT | VIEW,
+        What::Home => MEDIA | TIMER | NOTES | ICONS | AGENDA | CLOCK | LISTS | EDIT | VIEW | UPDATE | PREVIEWS,
+        What::Start => SEARCH | ICONS | APPS | EDIT | VIEW | PREVIEWS,
         What::Code => PILL | VIEW,
-        What::Clips => LISTS | ICONS | EDIT | VIEW | CLOCK,
-        What::Shot => PILL | LISTS | ICONS | VIEW,
+        What::Clips => LISTS | ICONS | EDIT | VIEW | CLOCK | PREVIEWS,
+        What::Shot => PILL | LISTS | ICONS | VIEW | PREVIEWS,
         What::Update => UPDATE | VIEW,
         What::Switcher => VIEW | ICONS | EDIT,
         What::Quick(_) => SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER,
@@ -99,6 +100,18 @@ pub fn topics(w: &What) -> u32 {
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE,
+    }
+}
+
+#[test]
+fn file_previews_only_refresh_their_consumers() {
+    use smooth_core::config::Island;
+    for panel in [What::Home, What::Start, What::Clips, What::Shot] {
+        assert_ne!(topics(&panel) & topic::PREVIEWS, 0);
+    }
+    for island in [Island::Apps, Island::Tray, Island::Pill] {
+        assert_eq!(topics(&What::Island(island)) & topic::PREVIEWS, 0);
+        assert_ne!(topics(&What::Island(island)) & topic::ICONS, 0);
     }
 }
 
