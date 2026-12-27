@@ -57,12 +57,16 @@ pub fn pixels(p: &Picture, w: u32, h: u32) -> Pixels {
     match p {
         Picture::Colour(r, g, b) => plain(*r, *g, *b),
         Picture::File(f) => match image::load(f, w.max(h) * 2) {
-            Ok(i) => crop(&i, w, h),
+            Ok(i) => crop(i, w, h),
             Err(_) => plain(20, 22, 30),
         },
     }
 }
-fn crop(i: &Pixels, w: u32, h: u32) -> Pixels {
+fn crop(i: Pixels, w: u32, h: u32) -> Pixels {
+    // Keep the decoded buffer when neither cropping nor scaling is necessary.
+    if (i.w, i.h) == (w, h) {
+        return i;
+    }
     let k = (w as f32 / i.w as f32).max(h as f32 / i.h as f32);
     let (sw, sh) = ((w as f32 / k) as u32, (h as f32 / k) as u32);
     let (x, y) = ((i.w - sw.min(i.w)) / 2, (i.h - sh.min(i.h)) / 2);
@@ -76,6 +80,15 @@ fn crop(i: &Pixels, w: u32, h: u32) -> Pixels {
         }
     }
     Pixels { w, h, bgra: out }
+}
+
+#[test]
+fn matching_wallpaper_reuses_pixels_and_other_sizes_still_crop() {
+    let image = Pixels { w: 3, h: 1, bgra: (0..12).collect() };
+    let buffer = image.bgra.as_ptr();
+    let same = crop(image, 3, 1);
+    assert_eq!(same.bgra.as_ptr(), buffer);
+    assert_eq!(crop(same, 1, 1).bgra, [4, 5, 6, 7]);
 }
 
 pub fn set(path: &str) -> bool {
