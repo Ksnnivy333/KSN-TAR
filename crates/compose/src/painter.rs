@@ -139,14 +139,15 @@ impl Shared {
     }
     /// Width and height of one line, or of a wrapped paragraph.
     pub fn measure(&self, text: &str, size: f32, weight: u16, wrap: Option<f32>) -> (f32, f32) {
-        let key = (text.to_string(), (size * 100.0) as u32, weight);
-        if let Some(m) = self.widths.borrow().get(&key).filter(|_| wrap.is_none()) {
-            return *m;
+        // Wrapped paragraphs are not cached. Avoid copying and hashing them.
+        let key = wrap.is_none().then(|| (text.to_owned(), (size * 100.0) as u32, weight));
+        if let Some(m) = key.as_ref().and_then(|k| self.widths.borrow().get(k).copied()) {
+            return m;
         }
         let mut m = DWRITE_TEXT_METRICS::default();
         let Ok(()) = self.layout(text, size, weight, wrap).and_then(|l| unsafe { l.GetMetrics(&mut m) }) else { return (0.0, 0.0) };
         let out = (m.widthIncludingTrailingWhitespace, m.height);
-        if wrap.is_none() {
+        if let Some(key) = key {
             let mut w = self.widths.borrow_mut();
             if w.len() > 2000 {
                 w.clear();

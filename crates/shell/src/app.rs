@@ -38,6 +38,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub enum Tick {
     StartupCheck,
     Previews,
+    StartIcons,
     UpdateNotice,
     EngineTint,
     ReserveBar,
@@ -563,6 +564,7 @@ impl App {
             }
             Tick::UpdateNotice => self.notify_available(),
             Tick::Previews => self.dirty |= topic::PREVIEWS,
+            Tick::StartIcons => self.dirty |= topic::ICONS,
             Tick::Minute => {
                 self.st.now = util::local_now();
                 self.dirty |= topic::CLOCK | topic::AGENDA;
@@ -1057,6 +1059,10 @@ impl App {
                     if preview {
                         // Batch parallel decodes. after() keeps the earliest deadline.
                         self.after(Tick::Previews, 16);
+                    } else if self.panel() == Some(&What::Start) {
+                        // The first grid can return dozens of icons in a burst.
+                        // Keep the first deadline so a slow stream cannot delay painting.
+                        self.after(Tick::StartIcons, 16);
                     } else {
                         self.dirty |= topic::ICONS;
                     }
