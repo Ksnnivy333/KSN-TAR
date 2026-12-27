@@ -18,7 +18,7 @@ Modificación independiente del 27 de diciembre de 2026 de [Smooth](https://gith
 
 ## Actualizaciones
 
-Abre **Ajustes → Acerca de → Buscar actualización**. La consulta manual muestra la última versión estable de este repositorio. Revisa las notas y pulsa **Actualizar ahora** para descargarla. El programa comprueba el tamaño y el SHA-256 indicado por GitHub antes de sustituir el ejecutable y reiniciarse. Se conserva el archivo anterior con extensión .exe.previous. Usa una carpeta en la que puedas escribir. Si tu copia no tiene este botón, descarga el ZIP una primera vez.
+Abre **Ajustes → Acerca de → Buscar actualización**. La consulta manual muestra la última versión estable de este repositorio. El botón **Copiar enlace** permite compartir la versión. Revisa las notas y pulsa **Actualizar ahora** para descargarla. El programa comprueba el tamaño y el SHA-256 indicado por GitHub antes de sustituir el ejecutable y reiniciarse. Se conserva el archivo anterior con extensión .exe.previous. Usa una carpeta en la que puedas escribir. Si tu copia no tiene este botón, descarga el ZIP una primera vez.
 
 ![Botón de actualización](docs/actualizaciones.png)
 

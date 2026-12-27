@@ -570,3 +570,4 @@ Reset size = 크기 초기화
 Reset sizes = 모든 크기 초기화
 Drag to resize. Click a percentage to reset it. = 드래그하여 크기를 조절하고 백분율을 클릭하여 초기화하세요.
 Follow each animated wallpaper = 화면마다 실시간 색상 적용
+Copy link = 링크 복사

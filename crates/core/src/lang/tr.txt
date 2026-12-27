@@ -571,3 +571,4 @@ Reset size = Boyutu sıfırla
 Reset sizes = Boyutları sıfırla
 Drag to resize. Click a percentage to reset it. = Boyut için sürükleyin. Sıfırlamak için yüzdeye tıklayın.
 Follow each animated wallpaper = Her ekran için canlı renk
+Copy link = Bağlantıyı kopyala

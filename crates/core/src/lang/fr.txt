@@ -569,3 +569,4 @@ Reset size = Réinitialiser la taille
 Reset sizes = Réinitialiser les tailles
 Drag to resize. Click a percentage to reset it. = Faites glisser pour redimensionner. Cliquez sur le pourcentage pour réinitialiser.
 Follow each animated wallpaper = Couleur en direct par écran
+Copy link = Copier le lien

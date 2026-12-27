@@ -572,3 +572,4 @@ Reset size = Repor tamanho
 Reset sizes = Repor tamanhos
 Drag to resize. Click a percentage to reset it. = Arraste para redimensionar. Clique na percentagem para repor.
 Follow each animated wallpaper = Cor dinâmica por monitor
+Copy link = Copiar link

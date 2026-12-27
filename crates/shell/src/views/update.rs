@@ -80,12 +80,12 @@ pub fn draw(ui: &mut Ui) {
             ui.out.body = Some((a, h));
         }
         if !u.busy() {
-            let label = tr("All changes");
+            let label = tr("Copy link");
             let w = ui.p.measure(label, 13.0, 600) + 26.0;
             // The words, not the invisible button, line up with what is above.
             foot.x -= 13.0;
             foot.w += 13.0;
-            ui.button(foot.cut_left(w), None, label, Kind::Quiet, Act::Url(r.page.clone()));
+            ui.button(foot.cut_left(w), None, label, Kind::Quiet, Act::Copy(r.page.clone()));
         }
     }
     let part = match u.stage {

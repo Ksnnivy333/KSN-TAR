@@ -568,3 +568,4 @@ Reset size = Ripristina dimensione
 Reset sizes = Ripristina dimensioni
 Drag to resize. Click a percentage to reset it. = Trascina per ridimensionare. Fai clic sulla percentuale per ripristinare.
 Follow each animated wallpaper = Colore dinamico per schermo
+Copy link = Copia link

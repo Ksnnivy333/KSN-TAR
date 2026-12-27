@@ -571,3 +571,4 @@ Reset size = 重設大小
 Reset sizes = 重設所有大小
 Drag to resize. Click a percentage to reset it. = 拖曳調整大小，點擊百分比重設。
 Follow each animated wallpaper = 即時配合各螢幕的桌布色彩
+Copy link = 複製連結

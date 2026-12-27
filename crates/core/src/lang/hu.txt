@@ -569,3 +569,4 @@ Reset size = Méret visszaállítása
 Reset sizes = Méretek visszaállítása
 Drag to resize. Click a percentage to reset it. = Húzással méretezhet. Kattintson a százalékra a visszaállításhoz.
 Follow each animated wallpaper = Élő szín képernyőnként
+Copy link = Link másolása

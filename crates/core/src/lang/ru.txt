@@ -568,3 +568,4 @@ Reset size = Сбросить размер
 Reset sizes = Сбросить размеры
 Drag to resize. Click a percentage to reset it. = Перетащите ползунок для изменения размера. Нажмите на процент для сброса.
 Follow each animated wallpaper = Цвет в реальном времени для каждого экрана
+Copy link = Копировать ссылку

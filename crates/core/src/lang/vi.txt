@@ -572,3 +572,4 @@ Reset size = Đặt lại kích thước
 Reset sizes = Đặt lại mọi kích thước
 Drag to resize. Click a percentage to reset it. = Kéo để đổi kích thước. Nhấp vào phần trăm để đặt lại.
 Follow each animated wallpaper = Màu động cho từng màn hình
+Copy link = Sao chép liên kết

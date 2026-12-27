@@ -571,3 +571,4 @@ Reset size = 重置大小
 Reset sizes = 重置所有大小
 Drag to resize. Click a percentage to reset it. = 拖动调整大小，点击百分比重置。
 Follow each animated wallpaper = 实时匹配各屏幕的壁纸颜色
+Copy link = 复制链接

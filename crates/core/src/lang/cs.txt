@@ -569,3 +569,4 @@ Reset size = Obnovit velikost
 Reset sizes = Obnovit velikosti
 Drag to resize. Click a percentage to reset it. = Tažením změníte velikost. Kliknutím na procenta ji obnovíte.
 Follow each animated wallpaper = Přizpůsobit barvu tapetě každé obrazovky
+Copy link = Kopírovat odkaz

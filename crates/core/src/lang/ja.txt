@@ -571,3 +571,4 @@ Reset size = サイズをリセット
 Reset sizes = 全サイズをリセット
 Drag to resize. Click a percentage to reset it. = ドラッグでサイズを変更し、パーセント表示をクリックするとリセットできます。
 Follow each animated wallpaper = 画面ごとに壁紙の色を反映
+Copy link = リンクをコピー

@@ -569,3 +569,4 @@ Reset size = Größe zurücksetzen
 Reset sizes = Größen zurücksetzen
 Drag to resize. Click a percentage to reset it. = Zum Skalieren ziehen. Ein Klick auf die Prozentzahl setzt die Größe zurück.
 Follow each animated wallpaper = Farbe je Bildschirm live anpassen
+Copy link = Link kopieren
