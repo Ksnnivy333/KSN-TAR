@@ -71,11 +71,12 @@ pub fn installed() -> Vec<App> {
                     break;
                 }
                 let Some(i) = one[0].take() else { break };
-                let Ok(id) = i.GetDisplayName(SIGDN_PARENTRELATIVEPARSING) else { continue };
+                // Release the shell allocation even when the second lookup fails.
+                let Ok(id) = i.GetDisplayName(SIGDN_PARENTRELATIVEPARSING).map(take) else { continue };
                 let Ok(name) = i.GetDisplayName(SIGDN_NORMALDISPLAY) else { continue };
                 let i = i.cast::<IShellItem2>().ok();
                 let get = |k| i.as_ref().map(|i| prop(i, k)).unwrap_or_default();
-                let mut a = App { id: take(id), name: take(name), target: get(&PKEY_Link_TargetParsingPath), ..Default::default() };
+                let mut a = App { id, name: take(name), target: get(&PKEY_Link_TargetParsingPath), ..Default::default() };
                 if a.id.contains('!') {
                     a.place = get(&PACKAGE_PLACE);
                     a.remove = removable(get(&PACKAGE_NAME));

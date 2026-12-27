@@ -62,13 +62,17 @@ pub fn watch(post: Post<InUse>) {
         if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(STORE), None, KEY_NOTIFY | KEY_READ, &mut k).is_err() {
             return;
         }
-        let (Ok(e), Ok(mic)) = (CreateEventW(None, false, false, None), CreateEventW(None, false, false, None)) else { return };
+        let k = Owned::new(k);
+        let Ok(e) = CreateEventW(None, false, false, None).map(|h| Owned::new(h)) else { return };
+        let Ok(mic) = CreateEventW(None, false, false, None).map(|h| std::sync::Arc::new(Owned::new(h))) else { return };
+        // A callback already in flight may outlive the waiting thread.
+        let signal = mic.clone();
         // Not every version of Windows writes down who uses the microphone, so we check the sound system.
-        let mut ears = Ears::new(move || drop(SetEvent(mic))).ok();
+        let mut ears = Ears::new(move || drop(SetEvent(**signal))).ok();
         let mut last = InUse::default();
         let mut written = true;
         loop {
-            if written && RegNotifyChangeKeyValue(k, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, Some(e), true).is_err() {
+            if written && RegNotifyChangeKeyValue(*k, true, REG_NOTIFY_CHANGE_NAME | REG_NOTIFY_CHANGE_LAST_SET, Some(*e), true).is_err() {
                 return;
             }
             let mut now = InUse { microphone: ears.as_mut().map(|e| e.recording()).unwrap_or_default(), camera: using("webcam") };
@@ -80,7 +84,7 @@ pub fn watch(post: Post<InUse>) {
                 last = now.clone();
                 post(now);
             }
-            let woke = WaitForMultipleObjects(&[e, mic], false, INFINITE);
+            let woke = WaitForMultipleObjects(&[*e, **mic], false, INFINITE);
             if woke == WAIT_FAILED {
                 return;
             }
