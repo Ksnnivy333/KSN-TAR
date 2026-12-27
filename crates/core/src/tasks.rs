@@ -85,21 +85,41 @@ pub fn match_app(aumid: &str, exe: &str, apps: &[(&str, &str)]) -> Option<usize>
         return Some(i);
     }
     // Launchers that update themselves: `…\Name\Update.exe` or `…\Name\Name.exe` starts `…\Name\app-1.2\Name.exe`.
-    let split = |p: &str| p.rfind('\\').map(|i| (p[..=i].to_lowercase(), p[i + 1..].to_lowercase()));
-    let (dir, name) = split(exe)?;
-    let same_name = apps.iter().position(|a| split(a.1).is_some_and(|(d, n)| (n == "update.exe" || n == name) && dir.starts_with(&d)));
+    let i = exe.rfind('\\')?;
+    let (dir, name) = (exe[..=i].to_lowercase(), exe[i + 1..].to_lowercase());
     // Games are below the folder of Steam, but they are not Steam.
-    if same_name.is_some() || dir.contains("\\steamapps\\") {
-        return same_name;
-    }
-    // Programs that leave their windows to a helper further down: `…\Steam.exe` to `…\bin\steamwebhelper.exe`,
-    // `…\Name.Launcher.exe` to `…\v1.2\Name.Client.exe`.
-    apps.iter().position(|a| {
-        split(a.1).is_some_and(|(d, n)| {
+    let game = dir.contains("\\steamapps\\");
+    let mut helper = None;
+    for (index, &(_, target)) in apps.iter().enumerate() {
+        let Some(j) = target.rfind('\\') else { continue };
+        let folder = &target[..=j];
+        // Most folders are unrelated. Avoid allocating two lowercase strings
+        // per installed app on every window scan. Preserve Unicode folding.
+        let length = if folder.is_ascii() {
+            if !dir.as_bytes().get(..folder.len()).is_some_and(|d| d.eq_ignore_ascii_case(folder.as_bytes())) {
+                continue;
+            }
+            folder.len()
+        } else {
+            let d = folder.to_lowercase();
+            if !dir.starts_with(&d) {
+                continue;
+            }
+            d.len()
+        };
+        let n = target[j + 1..].to_lowercase();
+        if n == "update.exe" || n == name {
+            return Some(index);
+        }
+        // A helper such as SteamWebHelper has lower priority than a later exact name.
+        if !game && helper.is_none() && dir.len() > length {
             let own = n.trim_end_matches(".exe").trim_end_matches("launcher").trim_end_matches(['.', '-', '_', ' ']);
-            own.len() > 2 && name.starts_with(own) && dir.len() > d.len() && dir.starts_with(&d)
-        })
-    })
+            if own.len() > 2 && name.starts_with(own) {
+                helper = Some(index);
+            }
+        }
+    }
+    helper
 }
 
 /// Which task owns a media session? Each window supplies (task, app id, executable).
@@ -165,6 +185,15 @@ pub fn own_shortcut<'a>(aumid: &str, shortcuts: &'a [Shortcut], apps: &[(&str, &
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn helper_respects_unicode_paths_and_name_priority() {
+        let apps = [("helper", r"C:\Árbol\Demo.Launcher.exe"), ("exact", r"C:\árbol\Demo.Client.exe")];
+        let exe = r"c:\ÁRBOL\v2\demo.client.exe";
+        assert_eq!(match_app("", exe, &apps[..1]), Some(0));
+        assert_eq!(match_app("", exe, &apps), Some(1));
+        assert_eq!(match_app("", r"C:\Árbol\steamapps\Demo.Client.exe", &apps[..1]), None);
+    }
+
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
     }
