@@ -48,9 +48,11 @@ fn own_targets(v: Vec<(App, bool)>) -> Vec<App> {
     let plain: std::collections::HashSet<String> = v.iter().filter(|a| !a.1).map(|a| a.0.target.to_lowercase()).collect();
     v.into_iter()
         .map(|(mut a, args)| {
-            let t = a.target.to_lowercase();
-            if args && (t.starts_with(&windows) || plain.contains(&t)) {
-                a.target.clear();
+            if args {
+                let t = a.target.to_lowercase();
+                if t.starts_with(&windows) || plain.contains(&t) {
+                    a.target.clear();
+                }
             }
             a
         })
@@ -129,8 +131,17 @@ fn entries() -> Vec<Entry> {
     for (n, (root, list)) in LISTS.into_iter().enumerate() {
         for k in reg_keys(root, list) {
             let at = format!("{list}\\{k}");
-            let text = |v| reg_text(root, &at, v).unwrap_or_default();
-            let on = |v| reg_u32(root, &at, v) == Some(1);
+            // Read the values through one handle instead of reopening the path
+            // for every size query and every value. Drop it even on continue.
+            let key = unsafe {
+                let mut key = HKEY::default();
+                if RegOpenKeyExW(root, &HSTRING::from(&at), None, windows::Win32::System::Registry::KEY_QUERY_VALUE, &mut key).is_err() {
+                    continue;
+                }
+                Owned::new(key)
+            };
+            let text = |v| reg_text(*key, "", v).unwrap_or_default();
+            let on = |v| reg_u32(*key, "", v) == Some(1);
             let name = text("DisplayName");
             if name.is_empty() || on("SystemComponent") || on("NoRemove") || !text("ParentKeyName").is_empty() {
                 continue;
