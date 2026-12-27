@@ -1,4 +1,8 @@
-## ksn-tar 0.9.0 · Windows 11 x64
+## ksn-tar 0.9.1 · Windows 11 x64
+
+En **Ajustes → Acerca de → Créditos** encontrarás los enlaces al proyecto de KSnivy333 y a Smooth, el original de fursonek y sus colaboradores.
+
+Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 
 - Para instalar, descarga **ksn-tar-Setup-x64.exe** y sigue el asistente en español o inglés. No tienes que extraer archivos ni abrir una terminal.
 - El menú Inicio incluye accesos para abrir ksn-tar, probarlo junto a la barra de Windows y recuperar la barra original.

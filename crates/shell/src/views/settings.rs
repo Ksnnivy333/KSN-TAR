@@ -523,6 +523,9 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Look for new versions"), smooth_core::release::REPO, tr("Look for a new one"), Act::Open(What::Update));
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
+            l.section(tr("Credits"));
+            l.button(smooth_core::APP, tr("Made by KSnivy333"), "GitHub", Act::Url(format!("https://github.com/{}", smooth_core::release::REPO)));
+            l.button(tr("Based on Smooth"), tr("Original by fursonek and contributors"), "GitHub", Act::Url("https://github.com/fursonek/smooth".into()));
         }
     }
 }

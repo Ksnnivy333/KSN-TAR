@@ -574,3 +574,7 @@ Follow each animated wallpaper = Color en vivo por pantalla
 Copy link = Copiar enlace
 Check at startup = Buscar actualizaciones al iniciar
 Notify me when a new release is available = Avisarme cuando haya una nueva versión en GitHub
+Credits = Créditos
+Made by KSnivy333 = Hecho por KSnivy333
+Based on Smooth = Basado en Smooth
+Original by fursonek and contributors = Original de fursonek y colaboradores
