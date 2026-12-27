@@ -572,3 +572,7 @@ Follow each animated wallpaper = Élő szín képernyőnként
 Copy link = Link másolása
 Check at startup = Ellenőrzés indításkor
 Notify me when a new release is available = Értesítést kérek az új verziókról
+Credits = Készítők
+Made by KSnivy333 = Készítette KSnivy333
+Based on Smooth = A Smooth alapján
+Original by fursonek and contributors = Eredeti szerzők: fursonek és közreműködők

@@ -574,3 +574,7 @@ Follow each animated wallpaper = Her ekran için canlı renk
 Copy link = Bağlantıyı kopyala
 Check at startup = Başlangıçta denetle
 Notify me when a new release is available = Yeni sürüm çıktığında bildir
+Credits = Katkıda bulunanlar
+Made by KSnivy333 = Geliştiren: KSnivy333
+Based on Smooth = Smooth tabanlı
+Original by fursonek and contributors = Orijinal: fursonek ve katkıda bulunanlar

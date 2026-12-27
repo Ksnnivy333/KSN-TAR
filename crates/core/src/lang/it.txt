@@ -571,3 +571,7 @@ Follow each animated wallpaper = Colore dinamico per schermo
 Copy link = Copia link
 Check at startup = Controlla all’avvio
 Notify me when a new release is available = Avvisami quando è disponibile una nuova versione
+Credits = Crediti
+Made by KSnivy333 = Creato da KSnivy333
+Based on Smooth = Basato su Smooth
+Original by fursonek and contributors = Originale di fursonek e collaboratori

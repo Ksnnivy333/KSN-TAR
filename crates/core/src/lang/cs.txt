@@ -572,3 +572,7 @@ Follow each animated wallpaper = Přizpůsobit barvu tapetě každé obrazovky
 Copy link = Kopírovat odkaz
 Check at startup = Kontrolovat při spuštění
 Notify me when a new release is available = Upozornit na novou verzi
+Credits = Autoři
+Made by KSnivy333 = Vytvořil KSnivy333
+Based on Smooth = Vychází ze Smooth
+Original by fursonek and contributors = Originál od fursonek a přispěvatelů

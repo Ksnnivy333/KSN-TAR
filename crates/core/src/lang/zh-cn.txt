@@ -574,3 +574,7 @@ Follow each animated wallpaper = 实时匹配各屏幕的壁纸颜色
 Copy link = 复制链接
 Check at startup = 启动时检查更新
 Notify me when a new release is available = 有新版本时通知我
+Credits = 致谢
+Made by KSnivy333 = 作者：KSnivy333
+Based on Smooth = 基于 Smooth
+Original by fursonek and contributors = 原作者：fursonek 和贡献者

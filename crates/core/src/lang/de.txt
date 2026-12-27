@@ -572,3 +572,7 @@ Follow each animated wallpaper = Farbe je Bildschirm live anpassen
 Copy link = Link kopieren
 Check at startup = Beim Start prüfen
 Notify me when a new release is available = Benachrichtigen, wenn eine neue Version verfügbar ist
+Credits = Mitwirkende
+Made by KSnivy333 = Erstellt von KSnivy333
+Based on Smooth = Basiert auf Smooth
+Original by fursonek and contributors = Original von fursonek und Mitwirkenden

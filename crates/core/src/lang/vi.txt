@@ -575,3 +575,7 @@ Follow each animated wallpaper = Màu động cho từng màn hình
 Copy link = Sao chép liên kết
 Check at startup = Kiểm tra khi khởi động
 Notify me when a new release is available = Thông báo khi có phiên bản mới
+Credits = Ghi công
+Made by KSnivy333 = Tác giả: KSnivy333
+Based on Smooth = Dựa trên Smooth
+Original by fursonek and contributors = Bản gốc của fursonek và cộng tác viên

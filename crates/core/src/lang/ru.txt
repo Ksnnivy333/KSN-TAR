@@ -571,3 +571,7 @@ Follow each animated wallpaper = Цвет в реальном времени д�
 Copy link = Копировать ссылку
 Check at startup = Проверять при запуске
 Notify me when a new release is available = Сообщать о выходе новой версии
+Credits = Авторы
+Made by KSnivy333 = Автор: KSnivy333
+Based on Smooth = На основе Smooth
+Original by fursonek and contributors = Оригинал: fursonek и соавторы

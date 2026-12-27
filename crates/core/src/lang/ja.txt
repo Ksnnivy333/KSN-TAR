@@ -574,3 +574,7 @@ Follow each animated wallpaper = 画面ごとに壁紙の色を反映
 Copy link = リンクをコピー
 Check at startup = 起動時に確認
 Notify me when a new release is available = 新しいバージョンがあれば通知する
+Credits = クレジット
+Made by KSnivy333 = 制作：KSnivy333
+Based on Smooth = Smooth をベースに開発
+Original by fursonek and contributors = 原作：fursonek とコントリビューター

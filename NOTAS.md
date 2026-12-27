@@ -1,4 +1,4 @@
-## ksn-tar 0.9.1 · Windows 11 x64
+## ksn-tar 0.9.2 · Windows 11 x64
 
 En **Ajustes → Acerca de → Créditos** encontrarás los enlaces al proyecto de KSnivy333 y a Smooth, el original de fursonek y sus colaboradores.
 

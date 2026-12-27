@@ -574,3 +574,7 @@ Follow each animated wallpaper = 即時配合各螢幕的桌布色彩
 Copy link = 複製連結
 Check at startup = 啟動時檢查更新
 Notify me when a new release is available = 有新版本時通知我
+Credits = 致謝
+Made by KSnivy333 = 作者：KSnivy333
+Based on Smooth = 基於 Smooth
+Original by fursonek and contributors = 原作者：fursonek 和貢獻者

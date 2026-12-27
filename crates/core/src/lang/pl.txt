@@ -571,3 +571,7 @@ Follow each animated wallpaper = Kolor na żywo dla każdego ekranu
 Copy link = Kopiuj link
 Check at startup = Sprawdzaj przy uruchomieniu
 Notify me when a new release is available = Powiadom mnie o nowej wersji
+Credits = Twórcy
+Made by KSnivy333 = Autor: KSnivy333
+Based on Smooth = Na podstawie Smooth
+Original by fursonek and contributors = Oryginał: fursonek i współtwórcy
