@@ -1,2 +1,2 @@
 @echo off
-start "" /wait "%~dp0SmoothLocal.exe" --restore
+start "" /wait "%~dp0ksn-tar.exe" --restore

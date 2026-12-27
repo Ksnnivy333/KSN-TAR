@@ -1,4 +1,4 @@
-//! Manual GitHub Releases checks. Network access only follows an explicit action.
+//! Optional startup checks and user-confirmed updates from GitHub Releases.
 use crate::jobs::{Link, Msg};
 use smooth_core::i18n::tr;
 use smooth_core::release::{self, Release, Version, REPO};
@@ -25,7 +25,7 @@ impl Drop for Handle {
 
 fn get(host: &str, path: &str, max: usize, mut progress: impl FnMut(usize)) -> Option<(u32,Vec<u8>)> {
     unsafe {
-        let session = Handle::new(WinHttpOpen(w!("SmoothLocal"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
+        let session = Handle::new(WinHttpOpen(w!("ksn-tar"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
         WinHttpSetTimeouts(session.0, 8000, 10000, 10000, 30000).ok()?;
         let site = Handle::new(WinHttpConnect(session.0, &HSTRING::from(host), 443, 0))?;
         let req = Handle::new(WinHttpOpenRequest(site.0, w!("GET"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), null(), WINHTTP_FLAG_SECURE))?;
@@ -59,6 +59,10 @@ fn latest() -> Answer {
         None => Answer::Silence,
     }
 }
+pub fn startup(link: &Link) {
+    let link = link.clone();
+    util::thread("Startup release check",move || link.send(Msg::StartupRelease(latest())));
+}
 pub fn look(link: &Link) {
     let link = link.clone();
     util::thread("GitHub release",move || link.send(Msg::Release(latest())));
@@ -88,7 +92,7 @@ fn swap(exe: &Path, bytes: &[u8], launch: impl FnOnce(&Path) -> std::io::Result<
     result
 }
 fn install(link: &Link, r: Release, trial: bool) -> Result<(),String> {
-    let path = format!("/{REPO}/releases/download/v{}/SmoothLocal.exe",r.version);
+    let path = format!("/{REPO}/releases/download/v{}/ksn-tar.exe",r.version);
     if r.url != format!("https://github.com{path}") || r.size > release::LARGEST || r.version <= Version::own() {
         return Err(tr("What arrived is not what was published").into());
     }

@@ -97,6 +97,7 @@ fn main() {
 }
 
 fn run(trial: bool) {
+    if install::launch_renamed(trial) { return; }
     let since = Instant::now();
     while !guard::alone() {
         // The other copy may be about to end. Then this one takes its place.
@@ -106,6 +107,7 @@ fn run(trial: bool) {
             _ => std::thread::sleep(Duration::from_millis(50)),
         }
     }
+    if !trial { install::adopt_startup_path(); }
     let var = |k: &str| std::env::var(k).ok();
     let screens = var("SMOOTH_SCREEN").map_or(0, |s| s.split(',').filter_map(|n| n.trim().parse::<u32>().ok()).filter(|n| *n < 32).fold(0, |bits, n| bits | 1 << n));
     let how = app::Run { trial, hands_off: var("SMOOTH_TEST").is_some(), screens };

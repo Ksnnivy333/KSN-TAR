@@ -31,16 +31,46 @@ fn wrong(m: impl std::fmt::Display) -> Error {
     Error::new(E_FAIL, m.to_string())
 }
 
+// Reuse the existing value so disabled startup entries stay disabled.
+const START_NAME: &str = "SmoothLocal";
+
+pub fn adopt_startup_path() {
+    let path = exe();
+    if path.file_name().and_then(|n| n.to_str()) != Some("ksn-tar.exe") { return; }
+    let Some(value) = util::reg_text(HKEY_CURRENT_USER, RUN, START_NAME) else { return };
+    for old in ["SmoothLocal.exe","smooth.exe"] {
+        if value.trim_matches('"').eq_ignore_ascii_case(&path.with_file_name(old).to_string_lossy()) {
+            let _ = util::reg_set_text(HKEY_CURRENT_USER, RUN, START_NAME, &format!("\"{}\"",path.display()));
+            break;
+        }
+    }
+}
+
+/// 0.7 downloads the same build under its legacy name. Never overwrite another executable.
+pub fn launch_renamed(trial: bool) -> bool {
+    let path = exe();
+    let Some(name) = path.file_name().and_then(|n|n.to_str()) else { return false };
+    if !matches!(name.to_ascii_lowercase().as_str(),"smoothlocal.exe"|"smooth.exe") { return false; }
+    let renamed = path.with_file_name("ksn-tar.exe");
+    if std::fs::hard_link(&path,&renamed).is_err() {
+        let (Ok(old),Ok(new)) = (std::fs::read(&path),std::fs::read(&renamed)) else { return false };
+        if old != new { return false; }
+    }
+    let mut launch = Command::new(renamed);
+    if trial { launch.arg("--try"); }
+    launch.spawn().is_ok()
+}
+
 pub fn autostart() -> bool {
-    let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, APP).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
-    !off && util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some()
+    let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, START_NAME).is_some_and(|b| b.first().is_some_and(|b| b & 1 != 0));
+    !off && util::reg_text(HKEY_CURRENT_USER, RUN, START_NAME).is_some()
 }
 pub fn set_autostart(on: bool) -> Done {
-    util::reg_delete(HKEY_CURRENT_USER, APPROVED, APP);
+    util::reg_delete(HKEY_CURRENT_USER, APPROVED, START_NAME);
     if on {
-        util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{}\"", exe().display()))
+        util::reg_set_text(HKEY_CURRENT_USER, RUN, START_NAME, &format!("\"{}\"", exe().display()))
     } else {
-        util::reg_delete(HKEY_CURRENT_USER, RUN, APP);
+        util::reg_delete(HKEY_CURRENT_USER, RUN, START_NAME);
         Ok(())
     }
 }
@@ -52,7 +82,7 @@ fn home() -> PathBuf {
     folder("LOCALAPPDATA", r"Programs\SmoothLocal")
 }
 fn shortcut() -> PathBuf {
-    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\SmoothLocal.lnk")
+    folder("APPDATA", r"Microsoft\Windows\Start Menu\Programs\ksn-tar.lnk")
 }
 
 /// Ask the running copy to leave, and wait until its file is free.
@@ -71,7 +101,7 @@ fn stop(file: &Path) -> Done {
 pub fn install() -> Done {
     // Shortcuts are written by a COM object.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
-    let (from, to) = (exe(), home().join("smooth.exe"));
+    let (from, to) = (exe(), home().join("ksn-tar.exe"));
     if from != to {
         stop(&to)?;
         std::fs::create_dir_all(home()).map_err(wrong)?;
@@ -95,8 +125,8 @@ pub fn install() -> Done {
     }
     if from != to {
         // From now on Windows starts the installed copy, not the downloaded one.
-        if util::reg_text(HKEY_CURRENT_USER, RUN, APP).is_some() {
-            util::reg_set_text(HKEY_CURRENT_USER, RUN, APP, &format!("\"{path}\""))?;
+        if util::reg_text(HKEY_CURRENT_USER, RUN, START_NAME).is_some() {
+            util::reg_set_text(HKEY_CURRENT_USER, RUN, START_NAME, &format!("\"{path}\""))?;
         }
         Command::new(&to).spawn().map_err(wrong)?;
     }
@@ -105,11 +135,16 @@ pub fn install() -> Done {
 
 /// After an update: *Installed apps* in Windows should show the version that is there now.
 pub fn refresh() {
-    let to = home().join("smooth.exe");
+    let to = home().join("ksn-tar.exe");
     if exe() != to || util::reg_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion").is_none() {
         return;
     }
     let size = to.metadata().map(|m| m.len() / 1024).unwrap_or(0) as u32;
+    let path = to.to_string_lossy();
+    let _ = apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"));
+    let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "DisplayName", APP);
+    let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "DisplayIcon", &path);
+    let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "UninstallString", &format!("\"{path}\" --uninstall"));
     let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion", env!("CARGO_PKG_VERSION"));
     let _ = util::reg_set_u32(HKEY_CURRENT_USER, REMOVE, "EstimatedSize", size);
 }
@@ -120,7 +155,7 @@ pub fn uninstall() -> Done {
     if ask(tr("Remove Smooth from this computer?"), MB_YESNO | MB_ICONQUESTION) != IDYES {
         return Ok(());
     }
-    let to = home().join("smooth.exe");
+    let to = home().join("ksn-tar.exe");
     call(Call::Quit);
     std::thread::sleep(Duration::from_millis(1500));
     taskbar::restore();
@@ -159,7 +194,7 @@ pub fn failed(e: &Error) {
         return eprintln!("{e}");
     }
     unsafe {
-        MessageBoxW(None, &HSTRING::from(e.message()), w!("Smooth"), MB_OK | MB_ICONERROR);
+        MessageBoxW(None, &HSTRING::from(e.message()), w!("ksn-tar"), MB_OK | MB_ICONERROR);
     }
 }
 

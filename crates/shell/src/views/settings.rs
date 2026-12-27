@@ -519,6 +519,7 @@ fn rows(l: &mut List, p: Page) {
         Page::About => {
             l.section(smooth_core::APP);
             l.note(&format!("{} {} · Windows x64", tr("Version"), Version::own()));
+            l.toggle(tr("Check at startup"), tr("Notify me when a new release is available"), cfg.general.check_updates_on_start, |c| c.general.check_updates_on_start ^= true);
             l.button(tr("Look for new versions"), smooth_core::release::REPO, tr("Look for a new one"), Act::Open(What::Update));
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);

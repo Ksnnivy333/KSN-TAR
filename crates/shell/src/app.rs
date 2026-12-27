@@ -36,6 +36,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 /// Things that happen at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
+    StartupCheck,
+    UpdateNotice,
     EngineTint,
     ReserveBar,
     Minute,
@@ -354,6 +356,9 @@ impl App {
             a.at(t, now);
         }
         a.arrived();
+        if a.st.cfg.general.check_updates_on_start && !run.hands_off {
+            a.after(Tick::StartupCheck, 4000);
+        }
         if !a.st.cfg.general.welcomed && !run.hands_off {
             a.open(What::Welcome(0), None, None);
         }
@@ -544,6 +549,12 @@ impl App {
 
     fn tick(&mut self, t: Tick) {
         match t {
+            Tick::StartupCheck => {
+                if self.st.update.can_check_startup(self.st.cfg.general.check_updates_on_start) {
+                    crate::update::startup(&self.link);
+                }
+            }
+            Tick::UpdateNotice => self.notify_available(),
             Tick::Minute => {
                 self.st.now = util::local_now();
                 self.dirty |= topic::CLOCK | topic::AGENDA;
@@ -1128,6 +1139,12 @@ impl App {
                     self.dirty |= topic::LIMITS;
                 }
                 self.limits();
+            }
+            Msg::StartupRelease(a) => {
+                // A manual check or disabling the switch supersedes a pending background result.
+                if st.update.can_check_startup(st.cfg.general.check_updates_on_start) {
+                    if let Answer::Newest(r) = a { self.newest(Answer::Newest(r)); }
+                }
             }
             Msg::Release(a) => self.newest(a),
             Msg::Fetched(v) => {
@@ -1756,7 +1773,10 @@ impl App {
                     _ => {}
                 }
             }
-            What::Update => self.look_for_update(),
+            What::Update => {
+                self.cancel(Tick::UpdateNotice);
+                if self.st.update.newer().is_none() { self.look_for_update(); }
+            }
             What::Widget(Island::Wallpaper) => jobs::wallpapers(&self.link),
             What::Widget(Island::Ai) => self.after(Tick::Limits, 0),
             What::Widget(Island::ScreenTime) => {
@@ -2063,8 +2083,8 @@ impl App {
         }
         let own = own.to_string();
         match news {
-            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("{}", &own), tr("Click to see what is new")),
-            Some(News::Failed(v)) => self.say_update(&tr("Smooth {} did not start").replace("{}", &v), &tr("So this is {} again").replace("{}", &own)),
+            Some(News::Updated) => self.say_update(&tr("Smooth is now {}").replace("Smooth","ksn-tar").replace("{}", &own), tr("Click to see what is new")),
+            Some(News::Failed(v)) => self.say_update(&tr("Smooth {} did not start").replace("Smooth","ksn-tar").replace("{}", &v), &tr("So this is {} again").replace("{}", &own)),
             None => {}
         }
     }
@@ -2077,6 +2097,8 @@ impl App {
         }
     }
     pub fn look_for_update(&mut self) {
+        self.cancel(Tick::StartupCheck);
+        self.cancel(Tick::UpdateNotice);
         if !self.st.update.busy() && self.st.update.stage != Stage::Looking {
             self.st.update.release = None;
             self.st.update.stage = Stage::Looking;
@@ -2102,16 +2124,19 @@ impl App {
             }
         }
         self.dirty |= topic::UPDATE;
-        // Told once for each version, and not while somebody wants quiet. A later look tells it then.
+        if !asked { self.notify_available(); }
+    }
+
+    fn notify_available(&mut self) {
         let Some(v) = self.st.update.newer().map(|r| r.version) else { return };
-        let looking = asked || matches!(self.panel(), Some(What::Update));
-        if (looking || !self.quiet() && !self.game) && self.memory.tell(v) {
-            let _ = store::save(&crate::update::memory_file(), &self.memory);
-            if looking {
-                return;
-            }
-            self.say_update(&tr("Smooth {} is here").replace("{}", &v.to_string()), tr("Click to see what is new"));
+        if !self.st.cfg.general.check_updates_on_start || self.st.update.busy() || self.panel() == Some(&What::Update) { return; }
+        if self.quiet() || self.game || !self.visible || self.st.toast.as_ref().is_some_and(|t| t.until > Instant::now())
+            || matches!(self.panel(), Some(What::Welcome(_))) {
+            self.after(Tick::UpdateNotice, 5000);
+            return;
         }
+        let title = format!("{} · ksn-tar {v}", tr("New version"));
+        self.say_update(&title, tr("Click to see what is new"));
     }
     /// A timer goes on in the next copy.
     fn keep_timer(&self) {
@@ -2144,6 +2169,14 @@ impl App {
         }
         self.unsaved.config = true;
         self.after(Tick::Save, 400);
+        if was.general.check_updates_on_start && !now.general.check_updates_on_start {
+            self.cancel(Tick::StartupCheck);
+            self.cancel(Tick::UpdateNotice);
+            if self.st.toast.as_ref().is_some_and(|t| matches!(t.to,To::Update)) {
+                self.st.toast = None;
+                self.dirty |= topic::NOTES;
+            }
+        }
         if was.bar.section_sizes != now.bar.section_sizes || was.bar.music_size != now.bar.music_size
             || was.bar.hidden_sections != now.bar.hidden_sections || was.bar.order != now.bar.order || was.bar.show_music != now.bar.show_music {
             // Paint every input sample, but let maximised windows settle only after dragging.

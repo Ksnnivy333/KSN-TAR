@@ -309,6 +309,10 @@ pub enum Stage {
     Failed(String),
 }
 impl Update {
+    pub fn can_check_startup(&self, enabled: bool) -> bool {
+        enabled && self.stage == Stage::Rest && self.looked.is_none() && self.release.is_none()
+    }
+
     /// A version newer than this one.
     pub fn newer(&self) -> Option<&Release> {
         self.release.as_ref().filter(|r| r.version > Version::own())
@@ -416,6 +420,7 @@ pub struct State {
     pub found: crate::jobs::Found,
     pub github: Vec<(Date, u8, u32)>,
     pub update: Update,
+    pub mark: Rc<Bitmap>,
     pub wallpaper: Option<Rc<Bitmap>>,
     pub wallpapers: Vec<String>,
     pub recent: Vec<(String, String)>,
@@ -510,6 +515,7 @@ impl State {
             found: Default::default(),
             github: vec![],
             update: Update::default(),
+            mark: Bitmap::new(64, 64, include_bytes!(concat!(env!("OUT_DIR"), "/mark.bgra")).to_vec()),
             wallpaper: None,
             wallpapers: vec![],
             recent: vec![],
@@ -743,4 +749,16 @@ fn engine_tint_preserves_manual_choice() {
     assert_eq!(st.glass_tint(1), Color::parse("#cf7659"));
     st.cfg.look.engine_color = false;
     assert_eq!(st.glass_tint(1), Color::parse("#6098ff"));
+}
+
+#[test]
+fn startup_check_respects_settings_and_manual_queries() {
+    let mut u = Update::default();
+    assert!(u.can_check_startup(true));
+    assert!(!u.can_check_startup(false));
+    u.stage = Stage::Looking;
+    assert!(!u.can_check_startup(true));
+    u.stage = Stage::Rest;
+    u.looked = Some(1);
+    assert!(!u.can_check_startup(true));
 }

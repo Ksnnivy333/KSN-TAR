@@ -30,7 +30,8 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     let bar = &st.cfg.bar;
     // Keep an invisible anchor only while a shortcut needs its panel.
     let order: Vec<_> = bar.order.iter().copied().filter(|i| {
-        bar.visible(*i) || grown.is_some_and(|(owner, _)| owner == *i)
+        bar.visible(*i) || (*i == Island::Pill && st.toast.as_ref().is_some_and(|t|
+            matches!(t.to, crate::state::To::Update) && t.until > std::time::Instant::now())) || grown.is_some_and(|(owner, _)| owner == *i)
     }).collect();
     let mid = order.iter().position(|i| *i == Island::Pill).unwrap_or(0);
     let mut items: Vec<_> = order.iter().map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } }).collect();

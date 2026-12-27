@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0SmoothLocal.exe" --try
+start "" "%~dp0ksn-tar.exe" --try

@@ -233,6 +233,14 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
                 }
                 let soon = Instant::now() + Duration::from_secs(60);
                 match mode {
+                    "upgrade" => {
+                        st.update = new_version(true);
+                        let v = st.update.newer().unwrap().version;
+                        let note = os::notify::Note { id: 0, app: smooth_core::APP.into(), aumid: String::new(),
+                            title: format!("{} · ksn-tar {v}", tr("New version")), body: tr("Click to see what is new").into(),
+                            at: st.now, face: None, link: None };
+                        st.toast = Some(Toast { note, until: soon, to: To::Update });
+                    }
                     "toast" => st.toast = st.notes.first().map(|n| Toast { note: n.clone(), until: soon, to: To::Sender }),
                     "agent" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Question)]),
                     "agents" => st.agents = Some(vec![agent("Dark theme for the settings", Phase::Working), agent("Release notes", Phase::Working)]),

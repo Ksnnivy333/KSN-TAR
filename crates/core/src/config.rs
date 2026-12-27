@@ -161,7 +161,7 @@ pub struct General {
     pub week_starts_monday: bool,
     pub welcomed: bool,
     /// Ask GitHub for new versions.
-    pub updates: bool,
+    pub check_updates_on_start: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -351,7 +351,7 @@ impl Default for General {
             clock: Clock::Auto,
             week_starts_monday: true,
             welcomed: false,
-            updates: false,
+            check_updates_on_start: true,
         }
     }
 }
@@ -661,4 +661,12 @@ fn section_sizes_are_independent_and_persistent() {
     assert_eq!(b.percent(Island::Cpu, false), 50);
     assert_eq!(b.percent(Island::Status, false), 150);
     assert_eq!(b.percent(Island::Memory, false), 100);
+}
+
+#[test]
+fn startup_update_preference_migrates_and_persists() {
+    let mut cfg = Config::parse("[general]\nupdates = false\nwelcomed = true");
+    assert!(cfg.general.welcomed && cfg.general.check_updates_on_start);
+    cfg.general.check_updates_on_start = false;
+    assert!(!Config::parse(&toml::to_string(&cfg).unwrap()).general.check_updates_on_start);
 }

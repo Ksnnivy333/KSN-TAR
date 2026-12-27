@@ -2,8 +2,8 @@
 [CmdletBinding(SupportsShouldProcess)]
 param([switch]$Quitar)
 $ErrorActionPreference = 'Stop'
-$program = Join-Path $PSScriptRoot 'SmoothLocal.exe'
-$name = 'SmoothLocal-Portable-Block-Out'
+$program = Join-Path $PSScriptRoot 'ksn-tar.exe'
+$name = 'ksn-tar-Portable-Block-Out'
 $rule = Get-NetFirewallRule -Name $name -ErrorAction SilentlyContinue
 if ($Quitar) {
     if ($rule -and $PSCmdlet.ShouldProcess($name, 'Quitar bloqueo')) {
@@ -20,7 +20,7 @@ if ($PSCmdlet.ShouldProcess($program, 'Bloquear conexiones salientes')) {
     if ($rule) {
         Set-NetFirewallRule -Name $name -Direction Outbound -Action Block -Profile Any -Enabled True
     } else {
-        New-NetFirewallRule -Name $name -DisplayName 'SmoothLocal portable - bloquear salida' -Program $program -Direction Outbound -Action Block -Profile Any -Enabled True
+        New-NetFirewallRule -Name $name -DisplayName 'ksn-tar portable - bloquear salida' -Program $program -Direction Outbound -Action Block -Profile Any -Enabled True
     }
     Get-NetFirewallRule -Name $name -PolicyStore ActiveStore | Format-Table Name,Enabled,Direction,Action
 }
