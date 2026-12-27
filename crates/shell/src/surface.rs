@@ -72,6 +72,21 @@ struct Body {
 }
 
 impl Body {
+    /// A picture grid uses a separate selection visual. Only changed images
+    /// need strip painting. Other updates must still refresh the full page.
+    fn update_grid(&mut self, cx: &Cx, dirty: u32) -> Result<bool> {
+        match dirty & views::topics(&What::Clips) {
+            views::topic::PREVIEWS => self.paint(cx, &What::Clips, true)?,
+            views::topic::VIEW => {
+                let Some(ring) = &self.ring else { return Ok(false) };
+                let Some((r, radius)) = views::clips::move_selection(&mut self.out, &cx.st.clips, cx.st.selected) else { return Ok(false) };
+                ring.go(px(r, cx.scale), radius * cx.scale, cx.motion.follow(), Duration::ZERO)?;
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
     fn new(cx: &Cx, host: &ContainerVisual, area: Rect, total: f32) -> Result<Body> {
         let c = &cx.gfx.compositor;
         let k = cx.scale;
@@ -856,7 +871,10 @@ impl Surface {
             was.leave(out)?;
             self.old.push((was, Instant::now() + out));
         } else if sized || other || dirty & views::topics(what) != 0 {
-            self.page.paint(cx, &self.glass, what, r, false)?;
+            let grid = !sized && !other && *what == What::Clips && cx.st.sort == smooth_core::stash::Sort::Pictures;
+            if !grid || !self.page.body.as_mut().map(|b| b.update_grid(cx, dirty)).transpose()?.unwrap_or(false) {
+                self.page.paint(cx, &self.glass, what, r, false)?;
+            }
         }
         self.rect = r;
         self.glass.move_to(self.shape(cx, r), spring)

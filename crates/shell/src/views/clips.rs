@@ -27,6 +27,46 @@ fn grid(st: &State) -> bool {
     st.sort == Sort::Pictures
 }
 
+/// Grid selection is drawn by the compositor, not baked into the pictures.
+/// Only reuse the geometry if every cell still refers to the same item.
+pub(crate) fn move_selection(out: &mut Out, ids: &[u64], selected: usize) -> Option<(Rect, f32)> {
+    let (_, radius) = out.ring?;
+    let cell = out.spots.get(selected)?;
+    if cell.role != Role::Radio(false) || out.spots.len() != ids.len() {
+        return None;
+    }
+    if !out.spots.iter().zip(ids).all(|(s, id)| matches!(s.act, Act::Paste(i) if i == *id) && matches!(s.role, Role::Radio(_))) {
+        return None;
+    }
+    let next = (cell.r, radius);
+    for (n, spot) in out.spots.iter_mut().enumerate() {
+        spot.role = Role::Radio(n == selected);
+    }
+    out.ring = Some(next);
+    Some(next)
+}
+
+#[test]
+fn grid_selection_preserves_geometry_and_rejects_stale_cells() {
+    let mut out = Out::default();
+    for id in [1, 2] {
+        out.spots.push(Spot {
+            r: rect(id as f32 * 100.0, 0.0, 90.0, 70.0), act: Act::Paste(id), alt: Act::None,
+            label: id.to_string(), detail: String::new(), role: Role::Radio(id == 1), glow: None,
+            value: 0.0, tip: None, drag: None, take: Some(id), pic: None,
+        });
+    }
+    out.ring = Some((out.spots[0].r, 15.0));
+    assert!(move_selection(&mut out, &[2, 1], 1).is_none());
+    assert!(move_selection(&mut out, &[1, 2], 2).is_none());
+    assert_eq!(out.spots[0].role, Role::Radio(true));
+    let target = out.spots[1].r;
+    assert_eq!(move_selection(&mut out, &[1, 2], 1), Some((target, 15.0)));
+    assert_eq!(out.ring, Some((target, 15.0)));
+    assert_eq!(out.spots[0].role, Role::Radio(false));
+    assert_eq!(out.spots[1].role, Role::Radio(true));
+}
+
 pub fn draw(ui: &mut Ui) {
     let (st, c) = (ui.st, ui.c);
     let mut a = ui.p.area().inset(PAD, PAD);

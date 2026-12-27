@@ -469,7 +469,6 @@ impl App {
                 let _ = s.refresh(&self.st, self.motion, &self.shown, topic::ALL);
             }
         }
-        let wanted: Vec<String> = self.st.wanted.borrow_mut().drain().collect();
         self.take_off();
         if std::mem::take(&mut self.reveal) {
             if let Some((n, slot)) = self.front() {
@@ -479,6 +478,9 @@ impl App {
                 });
             }
         }
+        // Revealing the selection may paint new strips. Queue their thumbnails
+        // now, even when there will be no further keyboard or pointer input.
+        let wanted: Vec<String> = self.st.wanted.borrow_mut().drain().collect();
         if !wanted.is_empty() {
             self.thin_out();
         }
