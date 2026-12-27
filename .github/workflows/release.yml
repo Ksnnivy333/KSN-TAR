@@ -30,9 +30,11 @@ jobs:
         run: |
           cargo test --locked --profile fast -p smooth-core -p smooth-shell
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo build --locked --profile fast -p smooth-shell
+          cargo test --locked --profile fast -p smooth-platform wins::tests::transparent_taskbar_proxy_is_not_a_tool_window
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item target/fast/ksn-tar.exe ksn-tar.exe
+          cargo build --locked --release -p smooth-shell
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item target/release/ksn-tar.exe ksn-tar.exe
           Copy-Item ksn-tar.exe SmoothLocal.exe
           Compress-Archive -Path ksn-tar.exe,Probar.cmd,Restaurar-barra.cmd,Bloquear-red.ps1,README.md,LICENSE,Cargo.toml,Cargo.lock,crates,rustfmt.toml,docs,installer -DestinationPath ksn-tar-Windows-x64.zip
       - name: Crear el instalador y probar su desinstalación

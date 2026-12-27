@@ -120,8 +120,8 @@ Con Rust estable 1.90 o posterior y las herramientas de compilación de Windows 
 
 ~~~powershell
 cargo test --locked --profile fast -p smooth-core -p smooth-shell
-cargo build --locked --profile fast -p smooth-shell
-Copy-Item target/fast/ksn-tar.exe ./ksn-tar.exe
+cargo build --locked --release -p smooth-shell
+Copy-Item target/release/ksn-tar.exe ./ksn-tar.exe
 $version = ((cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'smooth-shell').version
 ISCC.exe "/DAppVersion=$version" installer/ksn-tar.iss
 ~~~

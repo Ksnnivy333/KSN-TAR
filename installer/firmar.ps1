@@ -80,10 +80,10 @@ try {
     $target = Join-Path $build 'cargo'
     cargo test --locked --target-dir $target --profile fast -p smooth-core -p smooth-shell
     if ($LASTEXITCODE) { throw 'Fallaron las pruebas.' }
-    cargo build --locked --target-dir $target --profile fast -p smooth-shell
+    cargo build --locked --target-dir $target --release -p smooth-shell
     if ($LASTEXITCODE) { throw 'Falló la compilación.' }
     $app = Join-Path $source 'ksn-tar.exe'
-    Copy-Item (Join-Path $target 'fast\ksn-tar.exe') $app
+    Copy-Item (Join-Path $target 'release\ksn-tar.exe') $app
     Invoke-VerifiedSign $app
 
     # Inno Setup replaces $q with quotes and $f with the quoted path to each signing target.

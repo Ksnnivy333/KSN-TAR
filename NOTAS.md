@@ -1,6 +1,12 @@
-## ksn-tar 0.9.5 · Windows 11 x64
+## ksn-tar 0.9.6 · Windows 11 x64
 
-MrARL-git figura como coautor en el README y en **Ajustes → Acerca de → Créditos**, donde puedes copiar el enlace a su perfil de GitHub.
+Esta versión reduce el consumo de memoria y CPU al abrir y cerrar paneles. Mantiene los créditos de la versión 0.9.5.
+
+- Al cerrar los paneles, la barra libera las superficies gráficas temporales cuando terminan las animaciones. También descarta las miniaturas y los resultados de búsqueda que ya no necesita.
+- Inicio agrupa los repintados de iconos y reutiliza las claves del Registro mientras consulta la lista de aplicaciones.
+- El lanzador evita que se acumulen identificadores del Registro al abrir accesos directos. Se conserva la opción de ejecutar como administrador.
+- El historial de imágenes actualiza la selección sin volver a dibujar toda la cuadrícula.
+- Tallgrass y otras aplicaciones que usan una ventana transparente para representar la aplicación vuelven a aparecer en la barra y en Alt+Tab.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 
