@@ -729,6 +729,10 @@ impl App {
                 if self.shown.panel.is_none() {
                     self.thin_out();
                     self.st.trim_thumbnails();
+                    // Start always creates a fresh search on open.
+                    self.st.drafts.remove(&Field::Search);
+                    self.st.results = Vec::new();
+                    self.st.selected = 0;
                     self.gfx.trim();
                     util::give_back();
                 }
@@ -1107,8 +1111,10 @@ impl App {
                 self.windows();
             }
             Msg::Name(exe, name) => {
-                st.names.insert(exe, name);
-                self.dirty |= topic::APPS | topic::STATS;
+                if let Some(slot) = st.names.get_mut(&exe) {
+                    *slot = name;
+                    self.dirty |= topic::APPS | topic::STATS;
+                }
             }
             Msg::Recent(v) => {
                 st.recent = v;
@@ -1476,11 +1482,16 @@ impl App {
             pins.clone_into(&mut self.pins_were);
         }
         let tasks = smooth_core::tasks::arrange(&mut st.order, pins, &pairs, &st.cfg.bar.hidden_apps);
+        let mut added_name = false;
         for id in owner.values() {
             if id.contains(":\\") && !st.apps.iter().any(|a| a.id == *id) && !st.names.contains_key(id) {
                 st.names.insert(id.clone(), util::file_stem(id));
+                added_name = true;
                 jobs::describe(&self.link, id.clone());
             }
+        }
+        if added_name {
+            st.prune_names(&owner);
         }
         for t in smooth_core::tasks::opened(&st.tasks, &tasks).filter(|t| t.id.contains(":\\") && st.icons.borrow().contains_key(&t.id)) {
             // Its picture was looked for while there was no window to ask.

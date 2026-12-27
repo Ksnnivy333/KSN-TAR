@@ -583,6 +583,16 @@ impl State {
         self.thumbnail_frame = self.thumbnail_clock.get();
     }
 
+    // Keep a small allowance for closed apps. Prune in batches, only when
+    // inserting a new path, and never discard a running app's description.
+    pub fn prune_names(&mut self, owners: &HashMap<isize, String>) {
+        let pins = self.cfg.bar.pins.as_deref().unwrap_or(&self.taskbar_pins);
+        if self.names.len() > owners.len() + pins.len() + 128 {
+            let keep: std::collections::HashSet<_> = owners.values().chain(pins).collect();
+            self.names.retain(|id, _| keep.contains(id));
+        }
+    }
+
     pub fn trim_thumbnails(&mut self) {
         self.thumbnail_use.clear();
         self.icons.get_mut().retain(|key, _| !crate::icons::panel_thumbnail(key));
@@ -620,7 +630,7 @@ impl State {
         let icons = self.icons.get_mut();
         let thumbnail = crate::icons::panel_thumbnail(&key);
         // A slow decoder can finish after the idle trim dropped its pending entry.
-        if thumbnail && !icons.contains_key(&key) {
+        if (thumbnail || key.starts_with(crate::icons::BIG)) && !icons.contains_key(&key) {
             return false;
         }
         // Whatever is still in use will be asked for again.
@@ -769,9 +779,21 @@ impl State {
 mod tests {
     use super::*;
     #[test]
+    fn prune_only_inactive_names() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        st.names = (0..131).map(|i| (i.to_string(), i.to_string())).collect();
+        st.cfg.bar.pins = Some(vec!["8".into()]);
+        st.prune_names(&HashMap::from([(1, "7".into())]));
+        assert_eq!(st.names.len(), 2);
+        assert!(st.names.contains_key("7") && st.names.contains_key("8"));
+    }
+
+    #[test]
     fn idle_trim_releases_panel_images_and_ignores_late_results() {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
         let pixel = || Some(Pixels { w: 1, h: 1, bgra: vec![255; 4] });
+        assert!(!st.receive_icon("big:closed".into(), pixel()));
+        st.icons.get_mut().insert("big:shot".into(), None);
         for key in ["tray:1", "app.exe", "face:sender", "big:shot"] {
             assert!(st.receive_icon(key.into(), pixel()));
         }
