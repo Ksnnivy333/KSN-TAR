@@ -564,6 +564,24 @@ impl State {
         let kept = |id: &u64| self.stash.get(*id).is_some_and(|i| i.pinned);
         self.clips.iter().position(|id| !kept(id)).filter(|_| self.draft(Field::Clips).trim().is_empty()).unwrap_or(0)
     }
+    pub fn trim_thumbnails(&mut self) {
+        self.icons.get_mut().retain(|key, _| !crate::icons::panel_thumbnail(key));
+    }
+
+    pub fn receive_icon(&mut self, key: String, pixels: Option<Pixels>) -> bool {
+        let icons = self.icons.get_mut();
+        // A slow decoder can finish after the idle trim dropped its pending entry.
+        if crate::icons::panel_thumbnail(&key) && !icons.contains_key(&key) {
+            return false;
+        }
+        // Whatever is still in use will be asked for again.
+        if icons.len() > 500 {
+            icons.retain(|k, _| k.starts_with("tray:"));
+        }
+        icons.insert(key, pixels.map(|p| Bitmap::new(p.w, p.h, p.bgra)));
+        true
+    }
+
     /// The picture for an app or file, or nothing yet; a missing one is asked for.
     pub fn icon(&self, key: &str) -> Option<Rc<Bitmap>> {
         let icons = self.icons.borrow();
@@ -689,6 +707,36 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn idle_trim_releases_panel_images_and_ignores_late_results() {
+        let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });
+        let pixel = || Some(Pixels { w: 1, h: 1, bgra: vec![255; 4] });
+        for key in ["tray:1", "app.exe", "face:sender", "big:shot"] {
+            assert!(st.receive_icon(key.into(), pixel()));
+        }
+        for (prefix, w, h) in [("wall:", 280, 157), ("preview:", 256, 144)] {
+            for i in 0..60 {
+                let key = format!("{prefix}{i}");
+                st.icons.get_mut().insert(key.clone(), None);
+                assert!(st.receive_icon(key, Some(Pixels { w, h, bgra: vec![255; (w * h * 4) as usize] })));
+            }
+        }
+        let bytes = |st: &State| st.icons.borrow().values().flatten().map(|b| b.bgra.len()).sum::<usize>();
+        assert_eq!(bytes(&st), 16 + 60 * (280 * 157 + 256 * 144) * 4);
+        let weak = Rc::downgrade(&st.icon("wall:0").unwrap());
+        st.icons.get_mut().insert("preview:slow".into(), None);
+        st.trim_thumbnails();
+        assert!(weak.upgrade().is_none());
+        assert!(!st.receive_icon("preview:slow".into(), pixel()));
+        assert_eq!(bytes(&st), 16);
+        assert_eq!(st.icons.get_mut().len(), 4);
+        assert!(st.icon("wall:0").is_none());
+        assert!(st.wanted.borrow().contains("wall:0"));
+        st.icons.get_mut().insert("wall:0".into(), None);
+        assert!(st.receive_icon("wall:0".into(), pixel()));
+        assert!(st.icon("wall:0").is_some());
+    }
+
     #[test]
     fn a_second_screen_shows_what_is_on_it() {
         let mut st = State::new(Config::default(), os::util::SystemLook { dark: true, transparency: true, animations: true, h24: true, language: "en", accent: None });

@@ -12,6 +12,11 @@ pub const FACE: &str = "face:";
 /// Pictures to look at closely: only a few of them are kept.
 pub const BIG: &str = "big:";
 
+/// Only used inside panels. Keep tray, application and notification icons warm.
+pub fn panel_thumbnail(key: &str) -> bool {
+    key.starts_with("wall:") || key.starts_with("preview:")
+}
+
 /// Slow; runs on a worker thread. `window` is one of the app's, if it has any.
 pub fn load(key: &str, window: Option<isize>) -> Option<Pixels> {
     if let Some(p) = key.strip_prefix("preview:") {
