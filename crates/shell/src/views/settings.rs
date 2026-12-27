@@ -534,6 +534,7 @@ fn rows(l: &mut List, p: Page) {
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
             l.section(tr("Credits"));
             l.button(smooth_core::APP, tr("Made by KSnivy333"), tr("Copy link"), Act::Copy(format!("https://github.com/{}", smooth_core::release::REPO)));
+            l.button("MrARL-git", tr("Co-author"), tr("Copy link"), Act::Copy("https://github.com/MrARL-git".into()));
             l.button(tr("Based on Smooth"), tr("Original by fursonek and contributors"), tr("Copy link"), Act::Copy("https://github.com/fursonek/smooth".into()));
         }
     }

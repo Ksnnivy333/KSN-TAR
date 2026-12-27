@@ -576,6 +576,7 @@ Check at startup = Başlangıçta denetle
 Notify me when a new release is available = Yeni sürüm çıktığında bildir
 Credits = Katkıda bulunanlar
 Made by KSnivy333 = Geliştiren: KSnivy333
+Co-author = Ortak yazar
 Based on Smooth = Smooth tabanlı
 Original by fursonek and contributors = Orijinal: fursonek ve katkıda bulunanlar
 Permissions = İzinler

@@ -1,6 +1,6 @@
-## ksn-tar 0.9.4 · Windows 11 x64
+## ksn-tar 0.9.5 · Windows 11 x64
 
-Se corrigió un fallo que impedía abrir juegos de Steam al pulsar **Enter** en los resultados de búsqueda. Ahora ksn-tar reconoce los enlaces de inicio de Steam con un identificador de juego numérico. El filtro sigue bloqueando otros enlaces de Steam desde el lanzador.
+MrARL-git figura como coautor en el README y en **Ajustes → Acerca de → Créditos**, donde puedes copiar el enlace a su perfil de GitHub.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 

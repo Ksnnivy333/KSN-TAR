@@ -576,6 +576,7 @@ Check at startup = Buscar actualizaciones al iniciar
 Notify me when a new release is available = Avisarme cuando haya una nueva versión en GitHub
 Credits = Créditos
 Made by KSnivy333 = Hecho por KSnivy333
+Co-author = Coautor
 Based on Smooth = Basado en Smooth
 Original by fursonek and contributors = Original de fursonek y colaboradores
 Permissions = Permisos

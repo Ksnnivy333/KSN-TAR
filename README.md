@@ -138,7 +138,9 @@ Para publicar, actualiza la versión en Cargo.toml, regenera Cargo.lock con carg
 
 ## Créditos
 
-**ksn-tar** · Hecho por [KSnivy333](https://github.com/Ksnnivy333), basado en el proyecto original [Smooth](https://github.com/fursonek/smooth) de [fursonek](https://github.com/fursonek) y sus colaboradores.
+**ksn-tar** · Hecho por [KSnivy333](https://github.com/Ksnnivy333) con [MrARL-git](https://github.com/MrARL-git) como coautor.
+
+Basado en el proyecto original [Smooth](https://github.com/fursonek/smooth) de [fursonek](https://github.com/fursonek) y sus colaboradores.
 
 Esta versión independiente parte del [código original de Smooth](https://github.com/fursonek/smooth/tree/f8599a83c7216d11eca02cb884f4af203839281f). El 27 de diciembre de 2026 se modificaron el efecto de cristal, la barra, los controles de privacidad, la distribución y el actualizador.
 

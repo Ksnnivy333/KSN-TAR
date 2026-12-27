@@ -576,6 +576,7 @@ Check at startup = 啟動時檢查更新
 Notify me when a new release is available = 有新版本時通知我
 Credits = 致謝
 Made by KSnivy333 = 作者：KSnivy333
+Co-author = 共同作者
 Based on Smooth = 基於 Smooth
 Original by fursonek and contributors = 原作者：fursonek 和貢獻者
 Permissions = 權限

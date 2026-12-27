@@ -577,6 +577,7 @@ Check at startup = Procurar ao iniciar
 Notify me when a new release is available = Avisar quando houver uma nova versão
 Credits = Créditos
 Made by KSnivy333 = Criado por KSnivy333
+Co-author = Coautor
 Based on Smooth = Baseado no Smooth
 Original by fursonek and contributors = Original de fursonek e colaboradores
 Permissions = Permissões

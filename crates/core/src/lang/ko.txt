@@ -575,6 +575,7 @@ Check at startup = 시작할 때 확인
 Notify me when a new release is available = 새 버전이 있으면 알림 받기
 Credits = 제작진
 Made by KSnivy333 = 제작: KSnivy333
+Co-author = 공동 제작자
 Based on Smooth = Smooth 기반
 Original by fursonek and contributors = 원작: fursonek 및 기여자
 Permissions = 권한
