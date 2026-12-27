@@ -85,6 +85,9 @@ impl Gfx {
     }
     /// Give back memory kept for speed; called when nothing is open.
     pub fn trim(&self) {
+        // Composition retains backing allocations independently of Direct2D
+        // and DXGI. Return unused surfaces after the panel animation has ended.
+        let _ = self.surfaces.Trim();
         unsafe {
             self.device.borrow().ClearResources(0);
             if let Ok(d) = self.d3d.borrow().cast::<IDXGIDevice3>() {
