@@ -1,11 +1,8 @@
-## ksn-tar 0.8.0 · Windows 11 x64
+## ksn-tar 0.9.0 · Windows 11 x64
 
-- Nueva identidad con una K en cuatro piezas. El proceso de Windows se llama ksn-tar.exe.
-- La barra comprueba al iniciar si hay una versión más reciente. Pulsa el aviso para revisar los cambios y decidir si quieres instalarla.
-- Puedes desactivar la comprobación en Ajustes → Acerca de. La búsqueda manual sigue disponible.
+- Para instalar, descarga **ksn-tar-Setup-x64.exe** y sigue el asistente en español o inglés. No tienes que extraer archivos ni abrir una terminal.
+- El menú Inicio incluye accesos para abrir ksn-tar, probarlo junto a la barra de Windows y recuperar la barra original.
+- Para desinstalar, abre Configuración → Aplicaciones → Aplicaciones instaladas → ksn-tar → Desinstalar. Se conservan las preferencias del usuario.
+- La versión portátil sigue disponible en el ZIP. Si ya usas el ZIP y quieres que aparezca en Aplicaciones instaladas, ejecuta el instalador una vez.
 
-## Instalación
-
-Descarga ksn-tar-Windows-x64.zip y extrae la carpeta. Usa Probar.cmd para probar la aplicación o abre ksn-tar.exe para sustituir la barra de Windows. Si vienes de SmoothLocal 0.7.0 puedes actualizar desde Acerca de. El archivo adicional SmoothLocal.exe permite que esa versión encuentre la actualización.
-
-Se conservan tus preferencias. La aplicación no tiene firma de editor de Windows.
+Los archivos ksn-tar.exe y SmoothLocal.exe sirven al actualizador. El instalador no lleva firma de editor.

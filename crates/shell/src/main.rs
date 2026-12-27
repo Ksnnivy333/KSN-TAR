@@ -81,7 +81,9 @@ fn main() {
         "--quit" => {
             // Come back only when it is gone, so that whatever follows can start a new one.
             if let Some(pid) = win::call(win::Call::Quit) {
-                guard::ended(pid, Duration::from_secs(10));
+                if !guard::ended(pid, Duration::from_secs(10)) { std::process::exit(1); }
+                // The separate taskbar guard exits shortly after the main process.
+                std::thread::sleep(Duration::from_millis(2400));
             }
         }
         "--install" => end(install::install()),

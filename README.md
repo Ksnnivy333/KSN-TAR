@@ -1,83 +1,112 @@
-# ksn-tar para Windows 11 x64
+<div align="center">
+  <img src="docs/hero.svg" width="100%" alt="ksn-tar · Tu barra de tareas en cristal para Windows 11 x64">
+  <br><br>
+  <a href="https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe"><img src="docs/descargar.svg" width="330" alt="Descargar instalador EXE para Windows 11 x64"></a>
+  <br><br>
+  <a href="https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Windows-x64.zip">Versión portátil</a>　·　<a href="https://github.com/Ksnnivy333/KSN-TAR/releases">Novedades</a>　·　<a href="#desinstalar">Desinstalar</a>　·　<a href="https://github.com/Ksnnivy333/KSN-TAR/issues">Informar de un problema</a>
+</div>
 
-Una barra de tareas de cristal con controles de música, aplicaciones y estado del equipo. Elige qué mostrar y ajusta cada apartado en tiempo real. Si usas Wallpaper Engine, cada pantalla puede tomar el color de su propia animación.
+<br>
 
-![Ejemplo de barra con tamaños independientes](docs/barra.png)
+![Vista de la barra con aplicaciones, música y estadísticas de tamaños distintos](docs/barra.png)
 
-**[Descargar el ZIP de la última versión](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Windows-x64.zip)** · [Todas las versiones](https://github.com/Ksnnivy333/KSN-TAR/releases)
+**ksn-tar** es una barra de tareas de código abierto para Windows 11. Agrupa tus aplicaciones, música y controles del sistema en paneles de cristal. Puedes ajustar cada grupo por separado y hacer que el color siga la animación del fondo de cada monitor.
 
-## Cambiar desde SmoothLocal
+## Instalar
 
-Desde la versión 0.7.0 también puedes actualizar con el botón de Acerca de. El archivo SmoothLocal.exe de la publicación sirve para esa transición. El ZIP incluye ksn-tar.exe. Se conserva la carpeta de preferencias anterior. Si utilizabas una regla de cortafuegos para el nombre antiguo, aplica el bloqueo al nuevo ejecutable con el script incluido en el ZIP.
+1. [Descarga ksn-tar-Setup-x64.exe](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe) y ábrelo en Windows 11 x64.
+2. Elige el idioma y sigue el asistente. Se instala para tu usuario y puedes añadir un acceso al escritorio.
+3. Abre **ksn-tar** desde Inicio. Si quieres probarlo junto a la barra de Windows, desmarca la opción de abrir al terminar y busca **ksn-tar (probar junto a la barra de Windows)** en Inicio.
 
-## Origen y licencia
+> [!NOTE]
+> El instalador no tiene firma de editor. Windows puede mostrar un aviso. Descárgalo desde este repositorio y comprueba el SHA-256 en los archivos de la publicación si necesitas verificar la descarga.
 
-Modificación independiente del 27 de diciembre de 2026 de [Smooth](https://github.com/fursonek/smooth/tree/f8599a83c7216d11eca02cb884f4af203839281f), de Smooth contributors. Licencia GPL-3.0-only incluida en LICENSE. Se incluyen los fuentes modificados. Los cambios se concentran en la red, las acciones externas, la privacidad, las preferencias y la identificación de la copia.
+## Personaliza tu escritorio
 
-## Uso
+<table>
+<tr>
+<td width="50%" valign="top">
 
-1. Extrae toda la carpeta en una ubicación local. Cierra Smooth original si ya lo usas. Ambas versiones comparten el control de la barra de Windows.
-2. Prueba **Probar.cmd**. Ejecuta ksn-tar.exe con --try junto a la barra de Windows, sin apropiarse de sus atajos.
-3. Sal desde Ajustes → Acerca de → Salir. Para usar la barra completa abre **ksn-tar.exe** sin argumentos. En ese modo puede ocultar la barra de Windows y gestionar atajos. Para salir desde PowerShell usa .\ksn-tar.exe --quit. Si la barra de Windows no reaparece tras un fallo, usa .\ksn-tar.exe --restore.
+**Cristal en tiempo real**
 
-## Actualizaciones
+Ajusta reflejos, bordes, transparencia, desenfoque y oscurecimiento en **Apariencia**.
 
-Al arrancar, ksn-tar consulta la última versión estable de este repositorio en GitHub. Si hay una nueva, aparece un aviso en la barra. Pulsa el aviso para revisar los cambios. La descarga y la instalación requieren que pulses **Actualizar ahora**.
+<img src="docs/cristal.png" alt="Controles del cristal" width="100%">
+</td>
+<td width="50%" valign="top">
 
-Puedes desactivar **Ajustes → Acerca de → Buscar actualizaciones al iniciar**. La búsqueda manual seguirá disponible. Cuando juegues o tengas activado No molestar, el aviso esperará hasta que termines.
+**Una barra a tu medida**
 
-Abre **Ajustes → Acerca de → Buscar actualización**. La consulta manual muestra la última versión estable de este repositorio. El botón **Copiar enlace** permite compartir la versión. Revisa las notas y pulsa **Actualizar ahora** para descargarla. El programa comprueba el tamaño y el SHA-256 indicado por GitHub antes de sustituir el ejecutable y reiniciarse. Se conserva el archivo anterior con extensión .exe.previous. Usa una carpeta en la que puedas escribir. Si tu copia no tiene este botón, descarga el ZIP una primera vez.
+En **Barra**, oculta módulos y ajusta cada tamaño del 50 % al 150 %. Pulsa el porcentaje para restablecerlo.
 
-![Botón de actualización](docs/actualizaciones.png)
+<img src="docs/apartados.png" alt="Tamaño y visibilidad por apartado" width="100%">
+</td>
+</tr>
+</table>
 
-## Privacidad y alcance
+| Función | Cómo funciona |
+| --- | --- |
+| **Wallpaper Engine** | En Apariencia, activa el color dinámico y regula su intensidad. Cada pantalla toma muestras de su fondo cada 250 ms. Si la animación se pausa, el color se estabiliza. |
+| **Música compacta** | Reduce a la mitad el ancho del reproductor. Pasa el puntero por encima para consultar el título y el artista. |
+| **Inicio** | Pulsa la tecla Windows para abrir el menú desde el grupo de aplicaciones. |
+| **Varios monitores** | La barra reserva espacio para las ventanas maximizadas sin cambiar la resolución. |
 
-- El actualizador consulta GitHub al iniciar si el interruptor está activado y cuando lo solicitas. GitHub y su servicio de descarga reciben la IP y los datos técnicos de la conexión. La app no envía preferencias, imágenes ni telemetría al creador. Las consultas de meteorología, contribuciones, calendarios y cuotas remotas siguen desactivadas. La búsqueda de Inicio es local. Se filtran enlaces web y rutas UNC directas en el lanzador.
-- Se conservan el motor gráfico, los temas y las animaciones. Cambian el nombre, las opciones de servicios remotos y algunos controles. Red y Bluetooth muestran estado local y abren los ajustes del sistema. Para calendarios y cuotas personalizadas usa rutas absolutas locales de archivos .ics y JSON.
-- Los datos de usuario se guardan por defecto en %LOCALAPPDATA%\SmoothLocal. Revisa las preferencias de historial del portapapeles, capturas, notificaciones, tiempo de pantalla y lectura de cuotas locales si compartes el equipo. La aplicación marca sus escrituras de portapapeles con CanUploadToCloudClipboard a cero.
-- Windows, proveedores de almacenamiento sincronizado, accesos directos y programas que abras pueden tener actividad de red propia. Usa archivos locales fuera de carpetas sincronizadas. Esta versión no aísla Windows ni los procesos de terceros.
+## Actualizar
 
-## Bloqueo adicional opcional
+Al iniciar, la aplicación comprueba si hay una versión estable más reciente en GitHub. Pulsa el aviso para leer las novedades y **Actualizar ahora** para instalar. La descarga se verifica por tamaño y SHA-256 antes de reiniciar.
 
-El bloqueo también impide consultar y descargar actualizaciones. Con la carpeta en su ubicación definitiva, abre PowerShell como administrador en ella y ejecuta **.\Bloquear-red.ps1**. La regla bloquea la salida del ejecutable portátil en esa ruta con el Firewall de Windows activo. Para retirarla ejecuta **.\Bloquear-red.ps1 -Quitar**. Si mueves la carpeta, quita y vuelve a crear la regla. No cubre una copia instalada en otra ruta, otros procesos ni servicios de Windows.
+Puedes desactivar la consulta al inicio en **Ajustes → Acerca de** y usar **Buscar actualización** cuando quieras.
 
-## Compilación
+<details>
+<summary>Ver los controles de actualización</summary>
 
-Rust estable desde 1.90, Windows x64 y herramientas de enlace de Visual Studio o MinGW. Ejecuta **cargo build --locked --profile fast** y copia target\fast\ksn-tar.exe a tu carpeta de uso. Cargo puede descargar dependencias al compilar. Con las dependencias en caché puedes añadir --offline.
+![Ajustes de actualización](docs/actualizaciones.png)
 
-## Actualización de cristal y barra de tareas
+</details>
 
-Con la barra inferior de tamaño normal y la reserva de espacio activada, ksn-tar aprovecha la franja de Windows de 48 unidades a escala del 100 %. Si falta espacio, solicita una reserva por monitor. No modifica la resolución.
+## Desinstalar
 
-Con los efectos de transparencia de Windows desactivados, el modo de cristal en vivo usa el fondo desenfocado de cada monitor con una capa translúcida. El modo sólido sigue disponible y el control de tinte regula la intensidad del color.
+Abre **Configuración de Windows → Aplicaciones → Aplicaciones instaladas**. Busca **ksn-tar**, abre el menú **⋯** y elige **Desinstalar**. El asistente retira el programa y sus accesos. Tus preferencias y datos locales se conservan en **%LOCALAPPDATA%\SmoothLocal**.
 
-La aplicación espera a que el proceso de recuperación esté listo antes de ocultar la barra. El cierre normal y la terminación del proceso principal devuelven las barras de Windows. Si terminan los dos procesos a la vez, abre Restaurar-barra.cmd. Este acceso pide salir a ksn-tar y fuerza la barra de Windows visible, desactivando su ocultación automática. Para el cierre habitual utiliza Salir.
+Para cerrar la barra sin desinstalarla, usa **Ajustes → Acerca de → Salir**. Si la barra original no reaparece, busca **Restaurar la barra de Windows** en Inicio. Este acceso también desactiva la ocultación automática de la barra nativa.
 
-## Controles de cristal en tiempo real
+<details>
+<summary>Versión portátil y migración desde SmoothLocal</summary>
 
-Abre Ajustes → Apariencia → Cristal y selecciona En vivo o Fondo de pantalla. Arrastra los controles para cambiar la transparencia del cristal, el oscurecimiento y el desenfoque en todos los monitores. Los porcentajes se guardan automáticamente. Restablecer devuelve esos tres valores a 30 %, 18 % y 55 %, los reflejos a 70 % y el brillo de los bordes a 74 %. También desactiva el subcolor. Elige un color en Subcolor del cristal para mostrar el control de intensidad. Pulsa Desactivado para volver al cristal neutro. El cristal usa reflejos blancos y sombras neutras. El acento de los controles no tiñe el cristal. Sólido oculta los controles sin borrar los valores.
+Extrae el ZIP en una carpeta con permisos de escritura. Usa **Probar.cmd** para probar la aplicación o **ksn-tar.exe** para abrirla en modo completo. Para quitar la copia portátil, desactiva su inicio con Windows, sal y elimina su carpeta. El ZIP no crea una entrada en Aplicaciones instaladas.
 
+Si ya usabas una copia portátil, ejecuta el instalador una vez para registrarla en Windows. Reutiliza tus preferencias. La descarga adicional SmoothLocal.exe permite actualizar desde la versión 0.7.0. Si usabas reglas de cortafuegos por ruta, revisa la ruta tras cambiar de instalación.
 
+</details>
 
-Al pulsar Windows, Inicio se abre desde el grupo de aplicaciones. Con paneles flotantes se sitúa sobre el botón Inicio.
+<details>
+<summary>Privacidad y conexiones</summary>
 
-## Apartados visibles
+La barra procesa el color de los fondos en memoria en tu equipo. No envía capturas, preferencias ni telemetría al creador. GitHub y su servicio de descargas reciben la dirección IP y los datos técnicos de la conexión cuando se buscan o descargan versiones. Puedes desactivar la comprobación al inicio.
 
-En Ajustes → Barra puedes ocultar y volver a mostrar las secciones sin perder su posición. Si ocultas todos los apartados, se recupera la barra de Windows. Vuelve a abrir ksn-tar.exe para mostrar los ajustes de la copia en ejecución.
+La aplicación guarda las preferencias, el historial y las notas en la carpeta local del usuario. Revisa las opciones de portapapeles y notificaciones si compartes el equipo. El script opcional **Bloquear-red.ps1** requiere permisos de administrador y bloquea también el actualizador para esa ruta.
 
-Música compacta reduce el ancho de la cápsula al 50 % mientras muestra una canción. Pasa el puntero por encima para consultar el título y el artista. Música en la barra oculta solo la información musical y conserva los avisos. Ajustes → Panel de inicio permite elegir qué secciones aparecen al desplegar la cápsula.
+</details>
 
-## Tamaños por apartado
+<details>
+<summary>Compilar y publicar con Rust e Inno Setup</summary>
 
-En Ajustes → Barra → Apartados visibles, arrastra el deslizador de cada apartado para cambiar su tamaño entre el 50 % y el 150 %. Pulsa el porcentaje para volver al 100 % o usa Restablecer tamaños. Música en la barra tiene su propia escala que se aplica después del modo compacto. Las preferencias se guardan automáticamente. Al ampliar la barra puede reservarse más espacio para las ventanas. En monitores estrechos la barra adapta el contenido al espacio disponible.
+Con Rust estable 1.90 o posterior y las herramientas de compilación de Windows x64, ejecuta desde la raíz del proyecto:
 
-## Wallpaper Engine
+~~~powershell
+cargo test --locked --profile fast -p smooth-core -p smooth-shell
+cargo build --locked --profile fast -p smooth-shell
+Copy-Item target/fast/ksn-tar.exe ./ksn-tar.exe
+$version = ((cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'smooth-shell').version
+ISCC.exe "/DAppVersion=$version" installer/ksn-tar.iss
+~~~
 
-En Ajustes → Apariencia → Cristal, activa Wallpaper Engine con fondo En vivo o Fondo de pantalla. ksn-tar toma una muestra del fondo animado de cada pantalla cada 250 ms y suaviza las transiciones. El indicador muestra cuántas pantallas reciben color en vivo. Un aro identifica los colores dinámicos. Cuando falta un fondo animado compatible, se utiliza la imagen de Windows de esa pantalla. Si Wallpaper Engine pausa la animación, también se estabiliza el color.
+El último paso requiere Inno Setup 6.7.4 en el PATH y genera **ksn-tar-Setup-x64.exe**. El binario portátil se puede usar directamente tras la compilación.
 
-La lectura se limita a las superficies de Wallpaper Engine. Las muestras se procesan en memoria en el equipo. Ajusta la intensidad del subcolor para graduar el efecto o desactívalo para recuperar el ajuste manual.
+Para publicar, actualiza la versión en Cargo.toml, regenera Cargo.lock con cargo check y escribe las novedades en NOTAS.md. Sube el cambio a main y ejecuta [Publicar ksn-tar](https://github.com/Ksnnivy333/KSN-TAR/actions/workflows/release.yml) o envía la etiqueta vX.Y.Z correspondiente. El flujo compila, prueba la instalación y desinstalación en Windows y publica los archivos de la versión.
 
+</details>
 
-## Cómo publicar otra versión
+---
 
-Para responsables del repositorio. Cambia la versión del espacio de trabajo en Cargo.toml, ejecuta cargo check para renovar Cargo.lock y actualiza NOTAS.md. Sube esos cambios a main. En GitHub, abre Actions → Publicar ksn-tar → Run workflow y selecciona main. También se puede enviar una etiqueta vX.Y.Z correspondiente a la versión. El flujo prueba y compila el código y publica el ZIP y ksn-tar.exe. Usa un número nuevo en cada publicación. Los usuarios no necesitan una cuenta de GitHub.
+**[GPL-3.0-only](LICENSE)** · Proyecto independiente derivado de [Smooth](https://github.com/fursonek/smooth/tree/f8599a83c7216d11eca02cb884f4af203839281f), de Smooth contributors. Modificado el 27 de diciembre de 2026 para personalizar el cristal, la barra, los controles de privacidad, la distribución y el actualizador.

@@ -135,6 +135,14 @@ pub fn install() -> Done {
 
 /// After an update: *Installed apps* in Windows should show the version that is there now.
 pub fn refresh() {
+    // Inno Setup owns its uninstall command, even when the binary has updated itself.
+    const SETUP: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ksn-tar_is1";
+    if let Some(dir) = util::reg_text(HKEY_CURRENT_USER, SETUP, "InstallLocation") {
+        if exe() == Path::new(&dir).join("ksn-tar.exe") {
+            let _ = util::reg_set_text(HKEY_CURRENT_USER, SETUP, "DisplayVersion", env!("CARGO_PKG_VERSION"));
+            return;
+        }
+    }
     let to = home().join("ksn-tar.exe");
     if exe() != to || util::reg_text(HKEY_CURRENT_USER, REMOVE, "DisplayVersion").is_none() {
         return;
