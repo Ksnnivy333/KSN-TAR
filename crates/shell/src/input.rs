@@ -1143,7 +1143,7 @@ impl App {
             _ => return,
         };
         self.close(false);
-        util::thread("open", move || {
+        util::shell_thread("open", move || {
             util::run(program, "", false);
         });
     }

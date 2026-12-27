@@ -269,11 +269,27 @@ fn rejects_remote_targets() {
     assert!(allowed("ms-settings:network"));
     assert!(allowed("taskmgr.exe"));
 }
+fn launch_verb(target: &str, admin: bool) -> PCWSTR {
+    if admin {
+        return w!("runas");
+    }
+    // Explicit "open" on shortcuts makes the shell retain verb registry
+    // handles on every launch. Use the same default action as a double click.
+    const APPS: &str = "shell:AppsFolder\\";
+    if target.get(..APPS.len()).is_some_and(|s| s.eq_ignore_ascii_case(APPS))
+        || std::path::Path::new(target).extension().is_some_and(|s| s.eq_ignore_ascii_case("lnk"))
+    {
+        PCWSTR::null()
+    } else {
+        w!("open")
+    }
+}
+
 pub fn run(target: &str, args: &str, admin: bool) -> bool {
     if !allowed(target) || args.to_ascii_lowercase().contains("://") { return false; }
     let dir = std::path::Path::new(target).parent().filter(|p| p.is_dir()).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
     unsafe {
-        let r = ShellExecuteW(None, if admin { w!("runas") } else { w!("open") }, &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWNORMAL);
+        let r = ShellExecuteW(None, launch_verb(target, admin), &HSTRING::from(target), &HSTRING::from(args), &HSTRING::from(dir), SW_SHOWNORMAL);
         r.0 as isize > 32
     }
 }
@@ -299,6 +315,27 @@ pub fn foreground(w: HWND) {
         } else {
             SwitchToThisWindow(w, true);
         }
+    }
+}
+
+/// Short-lived shell operations may load apartment-threaded extensions.
+/// Release the apartment on the same thread, after all local COM objects.
+fn with_shell_apartment(f: impl FnOnce()) {
+    struct Apartment;
+    impl Drop for Apartment {
+        fn drop(&mut self) {
+            unsafe { CoUninitialize() }
+        }
+    }
+    let initialized = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
+    let _apartment = initialized.is_ok().then(|| Apartment);
+    f();
+}
+
+pub fn shell_thread(name: &str, f: impl FnOnce() + Send + 'static) {
+    let r = std::thread::Builder::new().name(name.into()).stack_size(512 * 1024).spawn(move || with_shell_apartment(f));
+    if let Err(e) = r {
+        eprintln!("cannot start a shell thread: {e}");
     }
 }
 
@@ -414,6 +451,34 @@ pub fn give_back() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shortcut_defaults_do_not_change_elevation_or_document_actions() {
+        use super::*;
+        for target in [r"C:\Apps\Test.LnK", r"shell:AppsFolder\Example!App"] {
+            assert!(launch_verb(target, false).is_null());
+            assert_eq!(unsafe { launch_verb(target, true).to_string().unwrap() }, "runas");
+        }
+        for target in [r"C:\Apps\Test.lnk.txt", "ms-settings:", "explorer.exe"] {
+            assert_eq!(unsafe { launch_verb(target, false).to_string().unwrap() }, "open");
+        }
+    }
+
+    #[test]
+    fn shell_apartment_balances_nested_initializations() {
+        use super::*;
+        std::thread::spawn(|| unsafe {
+            with_shell_apartment(|| {
+                with_shell_apartment(|| {});
+                let (mut kind, mut qualifier) = (APTTYPE::default(), APTTYPEQUALIFIER::default());
+                CoGetApartmentType(&mut kind, &mut qualifier).unwrap();
+                assert!(matches!(kind, APTTYPE_STA | APTTYPE_MAINSTA));
+            });
+            // Switching apartment type fails if either STA initialization leaked.
+            CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
+            CoUninitialize();
+        }).join().unwrap();
+    }
+
     #[test]
     fn knows_the_language_of_windows() {
         let name = super::ui_language();
