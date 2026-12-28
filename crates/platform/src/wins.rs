@@ -342,6 +342,53 @@ pub fn resize(h: isize, up: bool) {
         }
     }
 }
+pub fn browser(exe: &str) -> bool {
+    matches!(crate::util::file_stem(exe).to_ascii_lowercase().as_str(),
+        "opera" | "chrome" | "msedge" | "brave" | "vivaldi" | "firefox" | "helium")
+}
+
+// Invoke only the selected browser tab's own close button. Never send a global
+// keystroke or fall back to closing the whole browser if it has no such control.
+pub fn close_active_tab(win: &Win) -> bool {
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
+    use windows::Win32::UI::Accessibility::*;
+    fn same(win: &Win) -> bool {
+        browser(&win.exe) && pid(hwnd(win.hwnd)) == win.pid && title(win.hwnd) == win.title
+    }
+    unsafe fn visit(walker: &IUIAutomationTreeWalker, node: &IUIAutomationElement,
+                    win: &Win, depth: u8, budget: &mut usize, in_tab: bool) -> bool {
+        if depth > 16 || *budget == 0 { return false; }
+        *budget -= 1;
+        let Ok(kind) = node.CurrentControlType() else { return false };
+        if kind == UIA_DocumentControlTypeId || node.CurrentProcessId().ok() != Some(win.pid as i32) { return false; }
+        let selected = kind == UIA_TabItemControlTypeId;
+        if selected {
+            let Ok(pattern) = node.GetCurrentPatternAs::<IUIAutomationSelectionItemPattern>(UIA_SelectionItemPatternId) else { return false };
+            if !pattern.CurrentIsSelected().is_ok_and(|v| v.as_bool()) { return false; }
+        }
+        if in_tab && kind == UIA_ButtonControlTypeId {
+            let name = node.CurrentName().map(|n| n.to_string().to_lowercase()).unwrap_or_default();
+            if !matches!(name.trim(), "cerrar" | "cerrar pestaña" | "cerrar la pestaña" | "close" | "close tab" | "close this tab") { return false; }
+            let Ok(action) = node.GetCurrentPatternAs::<IUIAutomationInvokePattern>(UIA_InvokePatternId) else { return false };
+            return same(win) && action.Invoke().is_ok();
+        }
+        let mut child = walker.GetFirstChildElement(node);
+        while let Ok(el) = child {
+            if *budget == 0 { break; }
+            if visit(walker, &el, win, depth+1, budget, in_tab || selected) { return true; }
+            child = walker.GetNextSiblingElement(&el);
+        }
+        false
+    }
+    if !same(win) { return false; }
+    unsafe {
+        let Ok(uia) = CoCreateInstance::<_, IUIAutomation>(&CUIAutomation, None, CLSCTX_INPROC_SERVER) else { return false };
+        let Ok(root) = uia.ElementFromHandle(hwnd(win.hwnd)) else { return false };
+        let Ok(walker) = uia.ControlViewWalker() else { return false };
+        visit(&walker, &root, win, 0, &mut 350, false)
+    }
+}
+
 pub fn close(h: isize) {
     unsafe {
         let _ = PostMessageW(Some(hwnd(h)), WM_SYSCOMMAND, WPARAM(SC_CLOSE as usize), LPARAM(0));

@@ -580,3 +580,7 @@ Permissions = Права доступа
 Ask Windows at each launch = Запрашивать разрешение при каждом запуске
 Apps opened from this bar may inherit its permissions. = Приложения, открытые с панели, могут наследовать её права.
 Quit and reopen to apply changes = Закройте и снова запустите ksn-tar
+Repeat = Повтор
+Shuffle = Перемешать
+Close tab = Закрыть вкладку
+Close window = Закрыть окно

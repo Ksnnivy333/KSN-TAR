@@ -580,3 +580,7 @@ Permissions = Autorizzazioni
 Ask Windows at each launch = Chiedi a Windows a ogni avvio
 Apps opened from this bar may inherit its permissions. = Le app aperte dalla barra possono ereditarne i permessi.
 Quit and reopen to apply changes = Chiudi e riapri ksn-tar
+Repeat = Ripeti
+Shuffle = Riproduzione casuale
+Close tab = Chiudi scheda
+Close window = Chiudi finestra

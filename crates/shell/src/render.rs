@@ -96,6 +96,8 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             return Some(vec![]);
         }
         "home" => What::Home,
+        "calendar" => What::Calendar,
+        "player" => What::Player,
         "engine" => {
             st.cfg.look.engine_color = true;
             st.engine_colors = crate::live::Reader::default().read();
@@ -158,7 +160,13 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.update = new_version(true);
             What::Home
         }
-        "switcher" => What::Switcher,
+        "switcher" => {
+            if let Some(w) = st.wins.first_mut() {
+                w.exe = r"C:\Apps\Opera GX\opera.exe".into();
+                w.title = "YouTube Music · Opera GX".into();
+            }
+            What::Switcher
+        }
         "windows" => What::Windows("Notes".into()),
         "media-preview" | "media-paused" => {
             let id = "MSEdge";
@@ -613,6 +621,9 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         can_next: true,
         can_prev: true,
         can_seek: true,
+        can_toggle: true,
+        repeat: Some(os::media::Repeat::One),
+        shuffle: Some(false),
         sources: 2,
     });
     let dev = |id: &str, name: &str, h| os::audio::Device { id: id.into(), name: name.into(), headphones: h };
@@ -622,7 +633,7 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
         muted: false,
         device: "a".into(),
         devices: vec![dev("a", "Headphones", true), dev("b", "Desk speakers", false)],
-        sessions: vec![ses(r"C:\Windows\explorer.exe", 0.8, false), ses(r"C:\Windows\notepad.exe", 0.4, true), ses("", 0.5, false)],
+        sessions: vec![ses(r"C:\Apps\msedge.exe", 0.43, false), ses(r"C:\Windows\explorer.exe", 0.8, false), ses(r"C:\Windows\notepad.exe", 0.4, true), ses("", 0.5, false)],
     };
     let wifi = |s: &str, signal, secure, known, connected| os::net::Wifi { ssid: s.into(), signal, secure, known, connected, profile: String::new() };
     let bt = |n: &str, connected, battery| os::net::Bluetooth { name: n.into(), connected, battery };
@@ -738,6 +749,18 @@ fn scaled_sections_keep_hit_targets_and_panels_aligned() -> Result<()> {
     let _queue = unsafe { CreateDispatcherQueueController(DispatcherQueueOptions { dwSize: size_of::<DispatcherQueueOptions>() as u32, threadType: DQTYPE_THREAD_CURRENT, apartmentType: DQTAT_COM_STA })? };
     let gfx = Gfx::new()?;
     let mut st = demo(true, None, None);
+    let audio_ctx = Ctx { apps: 0, monitor: 1, w: 1920.0, h: 1080.0 };
+    for matched in [true, false] {
+        st.track.as_mut().unwrap().app = if matched { "MSEdge" } else { "missing" }.into();
+        gfx.offscreen(456, 446, 1.0, |p| {
+            let out = view(p, &st, audio_ctx, &What::Player, smooth_core::rect(0.0, 0.0, 456.0, 446.0));
+            let exe = r"C:\Apps\msedge.exe";
+            assert!(!out.spots.iter().any(|s| matches!(s.act, Act::Mute | Act::Slide(Slide::Volume))));
+            assert_eq!(out.spots.iter().any(|s| matches!(&s.act, Act::Slide(Slide::App(x)) if x == exe)), matched);
+            assert_eq!(out.spots.iter().any(|s| matches!(&s.act, Act::MuteApp(x, true) if x == exe)), matched);
+            assert_eq!(out.spots.iter().filter(|s| matches!(&s.act, Act::PlayerVolume(x, _) if x == exe)).count(), if matched { 2 } else { 0 });
+        })?;
+    }
     pick(&mut st, "bar-sizes").unwrap();
     for (width, height) in [(800.,600.), (1536.,864.), (1920.,1080.)] {
         for pct in [50, 85, 100, 125, 150] {

@@ -533,6 +533,7 @@ impl App {
             Slide::App(exe) => {
                 for x in self.st.sound.sessions.iter_mut().filter(|x| x.exe == *exe) {
                     x.volume = v;
+                    x.muted = false;
                 }
                 let _ = self.to.audio.send(audio::Cmd::Session(exe.clone(), v));
                 self.dirty |= topic::SOUND;
@@ -821,6 +822,20 @@ impl App {
             return;
         }
         let menu = self.shown.menu.is_some();
+        if !menu && self.panel() == Some(&What::Calendar) && self.st.field.is_none() {
+            let day = self.st.day;
+            let target = match k {
+                VK_LEFT => Some(day.add(-1)), VK_RIGHT => Some(day.add(1)),
+                VK_UP => Some(day.add(-7)), VK_DOWN => Some(day.add(7)),
+                VK_PRIOR => Some(day.add_months(if ctrl { -12 } else { -1 })),
+                VK_NEXT => Some(day.add_months(if ctrl { 12 } else { 1 })),
+                VK_HOME => Some(self.st.today()), _ => None,
+            };
+            if let Some(d) = target {
+                self.focus = None;
+                return self.act(Act::Day(d), self.keyboard());
+            }
+        }
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
             VK_ESCAPE if menu => return self.close_menu(),
@@ -1181,12 +1196,7 @@ impl App {
             VK_UP | VK_DOWN => return self.go_switcher(if k == VK_UP { -1.0 } else { 1.0 }),
             VK_DELETE => {
                 if let Some(h) = self.st.switch.get(self.st.selected).copied() {
-                    wins::close(h);
-                    self.st.wins.retain(|x| x.hwnd != h);
-                    self.st.switch.retain(|x| *x != h);
-                    self.switch_all.retain(|x| *x != h);
-                    self.st.selected = self.st.selected.min(self.st.switch.len().saturating_sub(1));
-                    self.dirty |= topic::ALL;
+                    self.act(Act::CloseWindow(h), self.keyboard());
                 }
                 return;
             }
@@ -1212,8 +1222,9 @@ impl App {
     fn go_switcher(&mut self, dy: f32) {
         let Some((n, slot)) = self.front() else { return };
         let Some(s) = self.screens[n].surface(slot) else { return };
-        let Some(here) = s.page.out.spots.get(self.st.selected).map(|s| s.r) else { return };
-        let best = s.page.out.spots.iter().enumerate().filter(|(_, s)| (s.r.y - here.y) * dy > 1.0).min_by(|a, b| {
+        let windows = s.page.out.spots.iter().filter(|s| matches!(s.act, Act::Window(_)));
+        let Some(here) = windows.clone().nth(self.st.selected).map(|s| s.r) else { return };
+        let best = windows.enumerate().filter(|(_, s)| (s.r.y - here.y) * dy > 1.0).min_by(|a, b| {
             let d = |r: &Rect| (r.y - here.y).abs() * 10.0 + (r.cx() - here.cx()).abs();
             d(&a.1.r).total_cmp(&d(&b.1.r))
         });

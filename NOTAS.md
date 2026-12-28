@@ -1,12 +1,8 @@
-## ksn-tar 0.9.6 · Windows 11 x64
+## ksn-tar 0.9.9 · Windows 11 x64
 
-Esta versión reduce el consumo de memoria y CPU al abrir y cerrar paneles. Mantiene los créditos de la versión 0.9.5.
-
-- Al cerrar los paneles, la barra libera las superficies gráficas temporales cuando terminan las animaciones. También descarta las miniaturas y los resultados de búsqueda que ya no necesita.
-- Inicio agrupa los repintados de iconos y reutiliza las claves del Registro mientras consulta la lista de aplicaciones.
-- El lanzador evita que se acumulen identificadores del Registro al abrir accesos directos. Se conserva la opción de ejecutar como administrador.
-- El historial de imágenes actualiza la selección sin volver a dibujar toda la cuadrícula.
-- Tallgrass y otras aplicaciones que usan una ventana transparente para representar la aplicación vuelven a aparecer en la barra y en Alt+Tab.
+- El volumen, los botones de ajuste y el silencio del panel de música afectan solo a la aplicación que reproduce el audio. En el navegador afectan a todas las pestañas de esa aplicación. Si la sesión no se puede identificar, el panel muestra «No disponible».
+- En Alt+Tab puedes cerrar una ventana con la X. En navegadores compatibles, «Cerrar pestaña» solicita el cierre de la pestaña activa sin cerrar otras ventanas.
+- El calendario mensual se abre al pulsar la hora. El panel de música conserva sus controles y las capturas.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 

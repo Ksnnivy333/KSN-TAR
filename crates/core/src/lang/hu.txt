@@ -581,3 +581,7 @@ Permissions = Engedélyek
 Ask Windows at each launch = Engedélykérés minden indításkor
 Apps opened from this bar may inherit its permissions. = A sávról indított alkalmazások örökölhetik a jogosultságait.
 Quit and reopen to apply changes = Zárd be és nyisd meg újra a ksn-tart
+Repeat = Ismétlés
+Shuffle = Véletlen sorrend
+Close tab = Lap bezárása
+Close window = Ablak bezárása

@@ -79,7 +79,7 @@ pub fn draw(ui: &mut Ui) {
     ui.text(&capital(&long_date(st.today())), rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
 
     if h.media && st.track.is_some() {
-        media(ui, a.cut_top(116.0));
+        media(ui, a.cut_top(116.0), true);
         a.cut_top(10.0);
     }
     if h.timer {
@@ -141,7 +141,7 @@ fn player_target(st: &State, source: &str) -> Option<Act> {
     Some(Act::Launch(st.apps[idx].id.clone()))
 }
 
-fn media(ui: &mut Ui, r: Rect) {
+fn media(ui: &mut Ui, r: Rect, compact: bool) {
     let (st, c) = (ui.st, ui.c);
     let Some(t) = &st.track else { return };
     let tint = music_color(st);
@@ -195,7 +195,9 @@ fn media(ui: &mut Ui, r: Rect) {
         ui.right(&countdown(t.duration as i64), keys.cut_right(w), 11.5, 400, c.dim);
     }
     use smooth_platform::media::Cmd;
-    transport_keys(ui, keys, t.playing, t.can_prev.then_some(Cmd::Prev), Some(Cmd::Toggle), t.can_next.then_some(Cmd::Next));
+    if compact {
+        transport_keys(ui, keys, t.playing, t.can_prev.then_some(Cmd::Prev), t.can_toggle.then_some(Cmd::Toggle), t.can_next.then_some(Cmd::Next));
+    }
 }
 
 pub(super) fn transport_keys(
@@ -404,7 +406,17 @@ fn calendar(ui: &mut Ui, mut a: Rect) {
     if list.is_empty() {
         ui.text(tr("Nothing planned"), a.cut_top(40.0).inset(4.0, 0.0), 13.0, 400, c.dim);
     }
-    for (i, (start, end, title, place, own)) in list.iter().take(4).enumerate() {
+    event_rows(ui, &mut a, 4);
+    a.cut_top(8.0);
+    let hint = if st.day == today { tr("Add to today: lunch 13:00") } else { tr("Add to this day: lunch 13:00") };
+    ui.field(a.cut_top(40.0), Field::Agenda, hint, Some(g::ADD), 13.0);
+}
+
+fn event_rows(ui: &mut Ui, a: &mut Rect, limit: usize) {
+    let (st, c) = (ui.st, ui.c);
+    let list = st.agenda(st.day);
+    let today = st.today();
+    for (i, (start, end, title, place, own)) in list.iter().take(limit).enumerate() {
         let mut r = a.cut_top(40.0).inset(0.0, 2.0);
         ui.p.fill(r, 11.0, c.card);
         let all_day = end - start >= 86400 || minutes(*start) == 0 && (own.is_some() || end > start && minutes(*end) == 0);
@@ -416,7 +428,7 @@ fn calendar(ui: &mut Ui, mut a: Rect) {
         if let Some(k) = own {
             ui.icon_button(r.cut_right(32.0).center(26.0, 26.0), g::CLOSE, tr("Delete"), Act::EventDelete(*k));
         }
-        if i == 3 && list.len() > 4 {
+        if i == 3 && limit == 4 && list.len() > 4 {
             ui.right(&format!("+{}", list.len() - 4), r.cut_right(34.0).inset(6.0, 0.0), 12.0, 600, c.dim);
         }
         let w = ui.p.measure(title, 13.0, 400).min(r.w);
@@ -425,7 +437,232 @@ fn calendar(ui: &mut Ui, mut a: Rect) {
             ui.text(place, rect(r.x + w + 10.0, r.y, r.w - w - 18.0, r.h), 12.0, 400, c.faint);
         }
     }
+}
+
+pub fn events(ui: &mut Ui) {
+    let mut a = ui.p.area();
+    event_rows(ui, &mut a, usize::MAX);
+}
+
+fn month_start(day: smooth_core::date::Date, monday: bool) -> smooth_core::date::Date {
+    smooth_core::date::Date::new(day.y, day.m, 1).week_start(monday)
+}
+
+pub fn month_view(ui: &mut Ui) {
+    let (st,c) = (ui.st, ui.c);
+    let mut a = ui.p.area().inset(20.0, 17.0);
+    let day = st.day;
+    let today = st.today();
+    let mut top = a.cut_top(44.0);
+    ui.button(top.cut_right(74.0).inset(2.0, 5.0), None, tr("Today"), Kind::Normal, Act::Day(today));
+    for n in [12, 1, -1, -12] {
+        let target = day.add_months(n);
+        let b = top.cut_right(36.0).center(32.0,32.0);
+        let label = smooth_core::i18n::month_year(target);
+        if n.abs() == 12 {
+            ui.center(if n > 0 { "»" } else { "«" }, b, 21.0, 600, c.dim);
+            ui.spot(b, &label, 10.0, Act::Day(target));
+        } else {
+            ui.icon_button(b, if n > 0 {g::RIGHT} else {g::LEFT}, &label, Act::Day(target));
+        }
+    }
+    ui.text(&capital(&smooth_core::i18n::month_year(day)), top, 21.0, 600, c.text);
+    let first = month_start(day, st.cfg.general.week_starts_monday);
+    for (i,r) in a.cut_top(30.0).columns(7, 4.0).into_iter().enumerate() {
+        let wd = first.add(i as i64).weekday();
+        ui.center(weekday_short(wd).trim_end_matches('.'), r, 13.0, 600, if wd >= 5 {c.accent} else {c.dim});
+    }
+    let input = a.cut_bottom(40.0);
+    let height = ((a.h - 120.0) / 6.0).clamp(22.0, 52.0);
+    for week in 0..6 {
+        for (i,r) in a.cut_top(height).columns(7, 4.0).into_iter().enumerate() {
+            let d = first.add((week * 7 + i) as i64);
+            let on = d == day;
+            let q = r.inset(0.0, 2.0);
+            let ink = if on {c.on_accent} else if d.m != day.m {c.faint} else {c.text};
+            if on { ui.p.fill(q, 12.0, c.accent); }
+            else if d == today { ui.p.stroke(q, 12.0, 1.6, c.accent); }
+            else if d.weekday() >= 5 { ui.p.fill(q, 12.0, c.card); }
+            ui.center(&d.d.to_string(), rect(q.x,q.y-2.0,q.w,q.h), (height*0.52).min(17.0), 600, ink);
+            let dots = st.agenda(d).len().min(3);
+            for k in 0..dots {
+                ui.p.circle(q.cx() + (k as f32 - (dots as f32 - 1.0)*0.5)*6.0, q.bottom()-5.0, 1.8, if on {ink} else {c.accent});
+            }
+            ui.spot(q, &long_date(d), 12.0, Act::Day(d)).role = Role::Radio(on);
+        }
+    }
     a.cut_top(8.0);
-    let hint = if st.day == today { tr("Add to today: lunch 13:00") } else { tr("Add to this day: lunch 13:00") };
-    ui.field(a.cut_top(40.0), Field::Agenda, hint, Some(g::ADD), 13.0);
+    ui.text(&capital(&long_date(day)), a.cut_top(32.0), 15.0, 600, c.text);
+    a.cut_bottom(8.0);
+    let count = st.agenda(day).len();
+    if count == 0 {
+        ui.text(tr("Nothing planned"), a.cut_top(32.0), 13.0, 400, c.dim);
+    } else {
+        ui.out.body = Some((a, count as f32 * 40.0));
+    }
+    let hint = if day == today {tr("Add to today: lunch 13:00")} else {tr("Add to this day: lunch 13:00")};
+    ui.field(input, Field::Agenda, hint, Some(g::ADD), 13.0);
+}
+
+// Bind to an executable, never to the default output or an unrelated loud app.
+fn player_session<'a>(st: &'a State, source: &str) -> Option<&'a smooth_platform::audio::Session> {
+    let source = source.trim();
+    if source.is_empty() { return None; }
+    let windows = st.wins.iter().filter_map(|w| Some((st.owner.get(&w.hwnd)?.as_str(), w.aumid.as_str(), w.exe.as_str())));
+    let owner = smooth_core::tasks::media_owner(source, windows);
+    let paths = st.wins.iter().filter(|w| w.aumid.eq_ignore_ascii_case(source)
+        || owner.is_some_and(|id| st.owner.get(&w.hwnd).is_some_and(|task| task == id)));
+    let sessions = st.sound.sessions.iter().filter(|s| !s.exe.is_empty());
+    let mut exact = sessions.clone().filter(|s| source.eq_ignore_ascii_case(&s.exe)
+        || paths.clone().any(|w| w.exe.eq_ignore_ascii_case(&s.exe)));
+    if let Some(found) = exact.next() {
+        return exact.next().is_none().then_some(found);
+    }
+    let key = source.to_ascii_lowercase();
+    let name = match key.as_str() {
+        s if s.starts_with("spotifyab.spotifymusic_") => "spotify",
+        s if s.starts_with("operagx") || s.starts_with("opera gx") || s.starts_with("operastable") => "opera",
+        s if s.starts_with("msedge.") => "msedge",
+        s if s.starts_with("chrome.") => "chrome",
+        s => s.strip_suffix(".exe").unwrap_or(s),
+    };
+    let mut by_name = sessions.filter(|s| std::path::Path::new(&s.exe).file_stem()
+        .and_then(|s| s.to_str()).is_some_and(|stem| stem.eq_ignore_ascii_case(name)));
+    let first = by_name.next()?;
+    by_name.next().is_none().then_some(first)
+}
+
+#[test]
+fn volume_targets_only_the_identified_player() {
+    let look = smooth_platform::util::SystemLook { dark:true, transparency:true, animations:true, h24:true, language:"es", accent:None };
+    let mut st = State::new(Default::default(), look);
+    let session = |exe:&str| smooth_platform::audio::Session { exe:exe.into(), volume:0.4, muted:false, playing:true };
+    st.sound.sessions = vec![session(""), session(r"C:\Games\game.exe"), session(r"C:\Opera GX\opera.exe"), session(r"C:\Music\Spotify.exe")];
+    assert_eq!(player_session(&st, "Opera GXStable").unwrap().exe, r"C:\Opera GX\opera.exe");
+    assert_eq!(player_session(&st, "SpotifyAB.SpotifyMusic_xyz!Spotify").unwrap().exe, r"C:\Music\Spotify.exe");
+    assert!(player_session(&st, "").is_none());
+    assert!(player_session(&st, "Unknown").is_none());
+    st.sound.sessions.push(session(r"D:\Opera\opera.exe"));
+    assert!(player_session(&st, "opera.exe").is_none());
+    assert_eq!(player_session(&st, r"C:\Opera GX\opera.exe").unwrap().exe, r"C:\Opera GX\opera.exe");
+}
+
+fn music_controls(ui: &mut Ui, r: Rect) {
+    use smooth_platform::media::{Cmd, Repeat};
+    let (st, c) = (ui.st, ui.c);
+    let Some(t) = &st.track else { return };
+    let tint = music_color(st).mix(c.text, 0.22);
+    ui.p.fill(r, 18.0, c.card);
+    let mut area = r.inset(12.0, 8.0);
+    let controls = area.cut_top(56.0).columns(5, 2.0);
+    let repeat = t.repeat == Some(Repeat::One);
+    let buttons = [
+        (if repeat { g::REPEAT_ONE } else { g::REPEAT }, tr("Repeat"), t.repeat.map(|_| Cmd::Repeat), repeat || t.repeat == Some(Repeat::All)),
+        (g::PREV, tr("Previous"), t.can_prev.then_some(Cmd::Prev), false),
+        (if t.playing { g::PAUSE } else { g::PLAY }, if t.playing { tr("Pause") } else { tr("Play") }, t.can_toggle.then_some(Cmd::Toggle), false),
+        (g::NEXT, tr("Next"), t.can_next.then_some(Cmd::Next), false),
+        (g::SHUFFLE, tr("Shuffle"), t.shuffle.map(|_| Cmd::Shuffle), t.shuffle == Some(true)),
+    ];
+    for (i, (glyph, name, cmd, active)) in buttons.into_iter().enumerate() {
+        let main = i == 2 && cmd.is_some();
+        let size = if main { 50.0 } else { 42.0 };
+        let b = controls[i].center(size, size);
+        let mut ink = if cmd.is_some() { c.text } else { c.faint.alpha(0.42) };
+        if main {
+            ui.p.fill(b, 25.0, c.text);
+            ink = if c.dark { smooth_core::color::rgb(0x151519) } else { smooth_core::color::Color::WHITE };
+        } else if active {
+            ui.p.fill(b, 16.0, tint.alpha(0.20));
+            ink = tint;
+        }
+        ui.p.icon(glyph, b, if main { 21.0 } else { 18.0 }, ink);
+        if let Some(cmd) = cmd {
+            let spot = ui.spot(b, name, size / 2.0, Act::Media(cmd));
+            if i == 0 || i == 4 {
+                spot.role = Role::Toggle(active);
+                spot.detail = if repeat && i == 0 { "1" } else if active { tr("On") } else { tr("Off") }.into();
+            }
+        }
+    }
+    area.cut_top(8.0);
+    let Some(session) = player_session(st, &t.app) else {
+        ui.center(&format!("{} · {}", tr("Volume"), tr("Not available")), area, 13.0, 400, c.dim);
+        return;
+    };
+    let (muted, volume, exe) = (session.muted, session.volume, &session.exe);
+    let label = format!("{} · {}", tr("Volume"), smooth_platform::util::file_stem(exe));
+    let mute = area.cut_left(36.0).center(32.0, 32.0);
+    let glyph = if muted { g::MUTE } else { g::VOLUME[(volume * 3.0).ceil().clamp(0.0,3.0) as usize] };
+    ui.icon_button(mute, glyph, if muted { tr("Unmute") } else { tr("Mute") }, Act::MuteApp(exe.clone(), !muted)).tip = Some(label.clone());
+    let minus = area.cut_left(36.0).center(32.0, 32.0);
+    let value = area.cut_right(51.0);
+    let plus = area.cut_right(36.0).center(32.0, 32.0);
+    for (b, label, step) in [(minus, "−", -5), (plus, "+", 5)] {
+        ui.p.fill(b, 12.0, c.card);
+        ui.center(label, b, 20.0, 500, c.text);
+        ui.spot(b, &format!("{} {step:+}%", tr("Volume")), 12.0, Act::PlayerVolume(exe.clone(), step));
+    }
+    ui.slider(area.center(area.w - 20.0, 18.0), if muted { 0.0 } else { volume }, None, &label, Slide::App(exe.clone()));
+    let percent = smooth_core::i18n::percent((volume * 100.0).round() as i32);
+    ui.right(&percent, value, 13.0, 600, if muted { c.dim } else { c.text });
+}
+
+pub fn player_size(st: &State, ctx: Ctx) -> (f32,f32) {
+    let music = st.cfg.home.media && st.track.is_some();
+    let h = if music { 256.0 } else { 0.0 } + if st.cfg.home.stash { if st.stash.items.iter().any(|i| i.shot()) { 212.0 } else { 154.0 } } else { 0.0 };
+    (W.min(ctx.w-24.0), (h+36.0_f32).max(162.0).min(ctx.h-84.0))
+}
+
+pub fn player(ui: &mut Ui) {
+    let (st,c) = (ui.st, ui.c);
+    let mut a = ui.p.area().inset(PAD,PAD);
+    let music = st.cfg.home.media && st.track.is_some();
+    if music {
+        media(ui, a.cut_top(116.0), false);
+        a.cut_top(10.0);
+        music_controls(ui, a.cut_top(120.0));
+        a.cut_top(10.0);
+    }
+    if st.cfg.home.stash {
+        let n = st.stash.items.iter().filter(|x| x.shot()).count();
+        let mut head = a.cut_top(32.0);
+        ui.icon_button(head.cut_right(30.0),g::SETTINGS,tr("Settings"),Act::Open(What::Settings(Page::Home)));
+        ui.right(&n.to_string(),head.cut_right(44.0),13.0,600,c.dim);
+        ui.text(tr("Screenshots"),head,14.0,600,c.text);
+        if n == 0 {
+            ui.empty(a,g::PICTURE,tr("Nothing here yet"),"Win + Shift + S");
+        } else {
+            ui.out.body = Some((a, n as f32*56.0));
+        }
+    } else if !music {
+        ui.empty(a, g::PICTURE, tr("Nothing is playing"), "");
+    }
+}
+
+pub fn screenshots(ui: &mut Ui) {
+    let (st,c) = (ui.st,ui.c);
+    let mut a = ui.p.area();
+    for item in st.stash.items.iter().filter(|x| x.shot()) {
+        let mut r = a.cut_top(56.0).inset(0.0,2.0);
+        let s = ui.spot(r,tr("Copy"),12.0,Act::StashCopy(item.id));
+        s.alt = Act::Open(What::Menu(Menu::Stash(item.id)));
+        s.take = Some(item.id);
+        super::clips::tile(ui,item,r.cut_left(64.0).center(58.0,44.0),9.0);
+        r.cut_left(10.0);
+        ui.icon_button(r.cut_right(34.0).center(28.0,28.0),g::CLOSE,tr("Delete"),Act::StashDelete(item.id));
+        ui.right(&ago(st,item.at),r.cut_right(64.0),12.0,400,c.dim);
+        ui.text(&super::clips::title(item),r,13.0,500,c.text);
+    }
+}
+
+#[test]
+fn calendar_grid_covers_leap_day_and_six_week_months() {
+    use smooth_core::date::Date;
+    for (y,m,last) in [(2024,2,29),(2026,3,31),(2026,12,31)] {
+        for monday in [true,false] {
+            let first = month_start(Date::new(y,m,15),monday);
+            assert_eq!(first.weekday(),if monday {0} else {6});
+            assert!(first <= Date::new(y,m,1) && first.add(41) >= Date::new(y,m,last));
+        }
+    }
 }

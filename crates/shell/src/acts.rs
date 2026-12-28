@@ -129,7 +129,21 @@ impl App {
                 wins::activate(h);
             }
             Act::ShowDesktop => self.show_desktop(),
+            Act::CloseTab(h) => {
+                let Some(win) = self.st.wins.iter().find(|w| w.hwnd == h && wins::browser(&w.exe)).cloned() else { return };
+                let link = self.link.clone();
+                util::thread("close browser tab", move || {
+                    link.send(jobs::Msg::TabClosed(wins::close_active_tab(&win)));
+                });
+            }
             Act::CloseWindow(h) => {
+                if self.panel() == Some(&What::Switcher) {
+                    if self.st.switch.contains(&h) {
+                        wins::close(h);
+                        self.after(Tick::Windows, 150);
+                    }
+                    return;
+                }
                 wins::close(h);
                 self.st.wins.retain(|x| x.hwnd != h);
                 self.st.switch.retain(|x| *x != h);
@@ -281,6 +295,12 @@ impl App {
                 self.st.mixer ^= true;
                 let _ = self.to.audio.send(audio::Cmd::Watch(self.st.mixer));
                 self.dirty |= topic::SOUND;
+            }
+            Act::PlayerVolume(exe, step) => {
+                if let Some(s) = self.st.sound.sessions.iter().find(|s| !exe.is_empty() && s.exe == exe) {
+                    let volume = ((s.volume * 100.0).round() + step as f32).clamp(0.0, 100.0) / 100.0;
+                    self.slide_to(&Slide::App(exe), volume);
+                }
             }
             Act::Mute => {
                 self.st.sound.muted ^= true;

@@ -69,7 +69,22 @@ pub fn draw(ui: &mut Ui) {
         let mut t = rect(r.x + 10.0, r.y + 5.0, r.w - 14.0, 22.0);
         ui.picture(&IconRef::App(id.clone()), t.cut_left(18.0).center(17.0, 17.0));
         t.cut_left(7.0);
-        if i < 9 {
+        let close = t.cut_right(27.0).center(23.0, 23.0);
+        ui.p.fill(close, 9.0, c.card);
+        ui.icon_button(close, g::CLOSE, &format!("{} {}", tr("Close"), win.title), Act::CloseWindow(*hwnd))
+            .tip = Some(tr("Close window").into());
+        if smooth_platform::wins::browser(&win.exe) {
+            let label = tr("Close tab");
+            let width = ui.p.measure(label, 11.0, 600) + 16.0;
+            let full = t.w > width + 98.0;
+            let bw = if full { width } else { 25.0 };
+            let tab = t.cut_right(bw + 5.0).center(bw, 23.0);
+            ui.p.fill(tab, 9.0, c.card);
+            if full { ui.center(label, tab, 11.0, 600, c.text); }
+            else { ui.p.icon(g::CLOSE_TAB, tab, 14.0, c.dim); }
+            ui.spot(tab, &format!("{} {}", label, win.title), 9.0, Act::CloseTab(*hwnd)).tip = Some(label.into());
+        }
+        if i < 9 && t.w >= 55.0 {
             ui.center(&(i + 1).to_string(), t.cut_right(18.0), 11.0, 600, c.faint);
         }
         ui.text(&win.title, t, 12.0, if on { 600 } else { 400 }, if on { c.text } else { c.dim });
@@ -96,6 +111,7 @@ mod tests {
         let mut st = State::new(Default::default(), look);
         for (hwnd, minimized) in [(1, false), (2, true)] {
             st.wins.push(smooth_platform::wins::Win { hwnd, title: "Files".into(), aumid: String::new(), exe: String::new(), pid: 1, minimized, monitor: 0 });
+            if hwnd == 1 { st.wins.last_mut().unwrap().exe = r"C:\Apps\Opera GX\opera.exe".into(); }
             st.switch.push(hwnd);
         }
         let ctx = Ctx { apps: 0, monitor: 0, w: 1920.0, h: 1080.0 };
@@ -107,6 +123,13 @@ mod tests {
                 let mut ui = Ui::new(p, &st, ctx);
                 draw(&mut ui);
                 shown = ui.out.thumbs.iter().map(|t| t.0).collect();
+                let spots = &ui.out.spots;
+                assert_eq!(spots.iter().filter(|s| matches!(s.act, Act::CloseWindow(_))).count(), 2);
+                assert_eq!(spots.iter().filter(|s| matches!(s.act, Act::CloseTab(1))).count(), 1);
+                assert!(!spots.iter().any(|s| matches!(s.act, Act::CloseTab(2))));
+                for button in spots.iter().filter(|s| matches!(s.act, Act::CloseWindow(_) | Act::CloseTab(_))) {
+                    assert!(ui.out.thumbs.iter().all(|(_, r)| button.r.bottom() <= r.y));
+                }
             })
         })
         .unwrap();

@@ -583,3 +583,7 @@ Permissions = 權限
 Ask Windows at each launch = 每次啟動時向 Windows 要求權限
 Apps opened from this bar may inherit its permissions. = 從此列開啟的應用程式可能會繼承其權限。
 Quit and reopen to apply changes = 結束並重新開啟 ksn-tar 以套用變更
+Repeat = 重複
+Shuffle = 隨機播放
+Close tab = 關閉分頁
+Close window = 關閉視窗

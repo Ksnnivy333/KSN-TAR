@@ -50,6 +50,8 @@ pub mod topic {
 pub fn title(st: &State, w: &What) -> String {
     use smooth_core::i18n::tr;
     match w {
+        What::Calendar => tr("Calendar").into(),
+        What::Player => tr("Music").into(),
         What::Home => tr("Home").into(),
         What::Start => tr("Start").into(),
         What::Code => tr("Login code").into(),
@@ -86,13 +88,15 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
         What::Widget(_) => VIEW,
+        What::Player => MEDIA | APPS | SOUND | LISTS | ICONS | PREVIEWS | CLOCK | VIEW,
+        What::Calendar => AGENDA | CLOCK | EDIT | VIEW,
         What::Home => MEDIA | TIMER | NOTES | ICONS | AGENDA | CLOCK | LISTS | EDIT | VIEW | UPDATE | PREVIEWS,
         What::Start => SEARCH | ICONS | APPS | EDIT | VIEW | PREVIEWS,
         What::Code => PILL | VIEW,
         What::Clips => LISTS | ICONS | EDIT | VIEW | CLOCK | PREVIEWS,
         What::Shot => PILL | LISTS | ICONS | VIEW | PREVIEWS,
         What::Update => UPDATE | VIEW,
-        What::Switcher => VIEW | ICONS | EDIT,
+        What::Switcher => VIEW | APPS | ICONS | EDIT,
         What::Quick(_) => SOUND | NET | POWER | TRAY | ICONS | VIEW | EDIT | TIMER,
         What::Weather => WEATHER,
         What::Windows(_) => APPS | ICONS | PLAYERS | MEDIA,
@@ -171,6 +175,8 @@ pub fn key(st: &State, w: &What) -> Key {
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, w: &What) -> (f32, f32) {
     match w {
         What::Island(i) => bar::size(st, sh, ctx, *i),
+        What::Player => home::player_size(st, ctx),
+        What::Calendar => (612.0_f32.min(ctx.w - 24.0), 618.0_f32.min(ctx.h - 84.0)),
         What::Home => home::size(st, ctx),
         What::Start => start::size(st, ctx),
         What::Code => bar::CODE_SIZE,
@@ -212,6 +218,8 @@ pub fn radius(w: &What, h: f32) -> f32 {
 pub fn draw(ui: &mut Ui, w: &What) {
     match w {
         What::Island(i) => bar::draw(ui, *i),
+        What::Player => home::player(ui),
+        What::Calendar => home::month_view(ui),
         What::Home => home::draw(ui),
         What::Start => start::draw(ui),
         What::Code => bar::code(ui),
@@ -238,6 +246,8 @@ pub fn draw(ui: &mut Ui, w: &What) {
 /// The scrolled part, if `draw` declared one. The area is as wide as the window onto it.
 pub fn body(ui: &mut Ui, w: &What) {
     match w {
+        What::Player => home::screenshots(ui),
+        What::Calendar => home::events(ui),
         What::Home => home::body(ui),
         What::Start => start::body(ui),
         What::Clips => clips::body(ui),

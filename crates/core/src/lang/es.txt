@@ -583,3 +583,7 @@ Permissions = Permisos
 Ask Windows at each launch = Pedir permiso a Windows en cada inicio de ksn-tar
 Apps opened from this bar may inherit its permissions. = Las aplicaciones que abras desde esta barra pueden heredar sus permisos.
 Quit and reopen to apply changes = Sal y vuelve a abrir ksn-tar para aplicar los cambios
+Repeat = Repetir
+Shuffle = Aleatorio
+Close tab = Cerrar pestaña
+Close window = Cerrar ventana

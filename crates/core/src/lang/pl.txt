@@ -580,3 +580,7 @@ Permissions = Uprawnienia
 Ask Windows at each launch = Pytaj Windows przy każdym uruchomieniu
 Apps opened from this bar may inherit its permissions. = Aplikacje otwarte z paska mogą odziedziczyć jego uprawnienia.
 Quit and reopen to apply changes = Zamknij i ponownie uruchom ksn-tar
+Repeat = Powtarzaj
+Shuffle = Losowo
+Close tab = Zamknij kartę
+Close window = Zamknij okno

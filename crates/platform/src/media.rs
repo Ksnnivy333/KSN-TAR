@@ -7,6 +7,50 @@ use std::time::Instant;
 use windows::core::*;
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::*;
+use windows::Media::MediaPlaybackAutoRepeatMode as NativeRepeat;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Repeat { Off, One, All }
+
+impl Repeat {
+    fn next(self) -> NativeRepeat {
+        match self {
+            Self::Off => NativeRepeat::Track,
+            Self::One => NativeRepeat::List,
+            Self::All => NativeRepeat::None,
+        }
+    }
+}
+
+fn restart_delay(duration: f64, position: f64) -> std::time::Duration {
+    std::time::Duration::from_secs_f64((duration - position - 0.25).max(0.0))
+}
+
+#[test]
+fn repeat_cycles_and_wakes_before_the_end() {
+    assert_eq!(Repeat::Off.next(), NativeRepeat::Track);
+    assert_eq!(Repeat::One.next(), NativeRepeat::List);
+    assert_eq!(Repeat::All.next(), NativeRepeat::None);
+    assert_eq!(restart_delay(180.0, 100.0).as_millis(), 79750);
+    assert!(restart_delay(180.0, 180.0).is_zero());
+}
+
+fn repeat_mode(s: &Session) -> Option<Repeat> {
+    let info = s.GetPlaybackInfo().ok()?;
+    if !info.Controls().ok()?.IsRepeatEnabled().ok()? { return None; }
+    match info.AutoRepeatMode().and_then(|v| v.Value()).ok()? {
+        NativeRepeat::Track => Some(Repeat::One),
+        NativeRepeat::List => Some(Repeat::All),
+        _ => Some(Repeat::Off),
+    }
+}
+
+fn shuffle_mode(s: &Session) -> Option<bool> {
+    let info = s.GetPlaybackInfo().ok()?;
+    if !info.Controls().ok()?.IsShuffleEnabled().ok()? { return None; }
+    info.IsShuffleActive().and_then(|v| v.Value()).ok()
+}
+
 use windows::Storage::Streams::*;
 
 type Session = GlobalSystemMediaTransportControlsSession;
@@ -26,6 +70,9 @@ pub struct Track {
     pub can_next: bool,
     pub can_prev: bool,
     pub can_seek: bool,
+    pub can_toggle: bool,
+    pub repeat: Option<Repeat>,
+    pub shuffle: Option<bool>,
     /// How many apps offer something to play.
     pub sources: usize,
 }
@@ -46,6 +93,7 @@ impl PartialEq for Track {
             (a, b) => a.is_none() && b.is_none(),
         };
         same_cover
+            && (self.repeat, self.shuffle, self.can_toggle) == (o.repeat, o.shuffle, o.can_toggle)
             && (&self.app, &self.title, &self.artist, self.playing, self.duration, self.can_next, self.can_prev, self.can_seek, self.sources)
                 == (&o.app, &o.title, &o.artist, o.playing, o.duration, o.can_next, o.can_prev, o.can_seek, o.sources)
             && (self.now() - o.now()).abs() < 1.5
@@ -64,6 +112,8 @@ pub enum Cmd {
     Next,
     Prev,
     Seek(f64),
+    Repeat,
+    Shuffle,
     /// Follow the next app that has something to play.
     Other,
     Players,
@@ -219,6 +269,9 @@ fn read(s: &Session, song: &(String, String, Option<Arc<Pixels>>), sources: usiz
         can_next: c.IsNextEnabled()?,
         can_prev: c.IsPreviousEnabled()?,
         can_seek: c.IsPlaybackPositionEnabled()? && end > 0.0,
+        can_toggle: c.IsPlayPauseToggleEnabled()? || if playing { c.IsPauseEnabled()? } else { c.IsPlayEnabled()? },
+        repeat: repeat_mode(s),
+        shuffle: shuffle_mode(s),
         sources,
     })
 }
@@ -242,6 +295,8 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
         let mut picked: Option<String> = None;
         let mut song = (String::new(), String::new(), None);
         let mut last: Option<Track> = None;
+        let mut loop_one = false;
+        let mut awaiting_restart = false;
         let mut cmd = Cmd::Sessions;
         let mut transports = Vec::new();
         let mut players = Vec::new();
@@ -280,6 +335,8 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
                 let chosen = picked.as_ref().and_then(|p| all.iter().find(|s| name(s) == *p).cloned()).or_else(|| m.GetCurrentSession().ok());
                 let same = matches!((&watch, &chosen), (Some(w), Some(c)) if w.session == *c);
                 if !same {
+                    loop_one = false;
+                    awaiting_restart = false;
                     watch = chosen.and_then(|c| Watch::new(c, &own).ok());
                     cmd = Cmd::Song;
                 }
@@ -287,7 +344,30 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
             if let Some(w) = &watch {
                 let s = &w.session;
                 let _ = match cmd {
-                    Cmd::Toggle => s.TryTogglePlayPauseAsync().map(|_| ()),
+                    Cmd::Toggle => {
+                        let info = s.GetPlaybackInfo();
+                        if info.as_ref().is_ok_and(|v| v.Controls().and_then(|c| c.IsPlayPauseToggleEnabled()).unwrap_or(false)) {
+                            s.TryTogglePlayPauseAsync().map(|_| ())
+                        } else if info.and_then(|v| v.PlaybackStatus()).ok() == Some(GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) {
+                            s.TryPauseAsync().map(|_| ())
+                        } else {
+                            s.TryPlayAsync().map(|_| ())
+                        }
+                    }
+                    Cmd::Repeat => {
+                        if let Some(mode) = repeat_mode(s) {
+                            s.TryChangeAutoRepeatModeAsync(mode.next()).map(|_| ())
+                        } else {
+                            loop_one = !loop_one && last.as_ref().is_some_and(|t| t.can_seek && t.duration > 2.0);
+                            awaiting_restart = false;
+                            Ok(())
+                        }
+                    }
+                    Cmd::Shuffle => {
+                        if let Some(on) = shuffle_mode(s) {
+                            s.TryChangeShuffleActiveAsync(!on).map(|_| ())
+                        } else { Ok(()) }
+                    }
                     Cmd::Next => s.TrySkipNextAsync().map(|_| ()),
                     Cmd::Prev => s.TrySkipPreviousAsync().map(|_| ()),
                     Cmd::Seek(t) => s.TryChangePlaybackPositionAsync((t * TICKS) as i64).map(|_| ()),
@@ -300,6 +380,10 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
                         let new = p.Thumbnail().ok().and_then(|t| cover(&t));
                         // Keep the same picture object when nothing changed, so nothing is redrawn.
                         let keep = song.0 == title && song.1 == artist && song.2.as_deref() == new.as_ref();
+                        if (song.0.as_str(), song.1.as_str()) != (title.as_str(), artist.as_str()) {
+                            loop_one = false;
+                            awaiting_restart = false;
+                        }
                         if !keep {
                             song = (title, artist, new.map(Arc::new));
                         }
@@ -308,10 +392,40 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
             } else {
                 song = Default::default();
             }
-            let now = watch.as_ref().and_then(|w| read(&w.session, &song, all.len()).ok()).filter(|t| !t.title.is_empty());
+            let mut now = watch.as_ref().and_then(|w| read(&w.session, &song, all.len()).ok()).filter(|t| !t.title.is_empty());
+            if let Some(t) = &mut now {
+                if t.repeat.is_some() || !t.can_seek || t.duration <= 2.0 {
+                    loop_one = false;
+                } else {
+                    t.repeat = Some(if loop_one { Repeat::One } else { Repeat::Off });
+                }
+            }
+            if now.as_ref().is_some_and(|t| t.duration - t.now() > 0.8) {
+                awaiting_restart = false;
+            }
             if now != last {
                 last = now.clone();
                 post(now);
+            }
+            // Some browsers expose seeking but no repeat command. Only wake near
+            // the end of the selected track. A session or title change cancels it.
+            if let Some(t) = last.as_ref().filter(|t| loop_one && t.playing && !awaiting_restart) {
+                // Transport events interrupt the wait. Do not poll an old timeline:
+                // browsers may send only one position per song.
+                let delay = restart_delay(t.duration, t.now());
+                cmd = match rx.recv_timeout(delay) {
+                    Ok(c) => c,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        if let Some(w) = &watch {
+                            awaiting_restart = w.session.TryChangePlaybackPositionAsync(0)
+                                .and_then(|v| v.join()).unwrap_or(false);
+                            loop_one = awaiting_restart;
+                        }
+                        Cmd::Changed
+                    }
+                    Err(_) => break,
+                };
+                continue;
             }
             cmd = match rx.recv() {
                 Ok(c) => c,

@@ -57,8 +57,8 @@ pub fn grows_from(st: &State, w: &What) -> Option<Island> {
 pub fn panel_owner(w: &What) -> Option<Island> {
     match w {
         What::Start => Some(Island::Apps),
-        What::Home | What::Code | What::Clips | What::Shot | What::Update => Some(Island::Pill),
-        What::Quick(_) => Some(Island::Status),
+        What::Home | What::Player | What::Code | What::Clips | What::Shot | What::Update => Some(Island::Pill),
+        What::Quick(_) | What::Calendar => Some(Island::Status),
         _ => None,
     }
 }
@@ -1030,7 +1030,8 @@ mod tests {
             st.cfg.bar.floating_panels = floating;
             assert_eq!(panel_owner(&What::Start), Some(Island::Apps));
             assert_eq!(grows_from(&st, &What::Start), (!floating).then_some(Island::Apps));
-            for what in [What::Home, What::Clips, What::Code, What::Shot, What::Update] {
+            assert_eq!(grows_from(&st, &What::Calendar), (!floating).then_some(Island::Status));
+            for what in [What::Home, What::Player, What::Clips, What::Code, What::Shot, What::Update] {
                 assert_eq!(grows_from(&st, &what), (!floating).then_some(Island::Pill));
             }
             assert_eq!(grows_from(&st, &What::Quick(Quick::Main)), (!floating).then_some(Island::Status));

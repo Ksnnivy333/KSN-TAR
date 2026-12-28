@@ -583,3 +583,7 @@ Permissions = İzinler
 Ask Windows at each launch = Her açılışta Windows’tan izin iste
 Apps opened from this bar may inherit its permissions. = Bu çubuktan açılan uygulamalar izinlerini devralabilir.
 Quit and reopen to apply changes = ksn-tar uygulamasını kapatıp yeniden açın
+Repeat = Tekrarla
+Shuffle = Karıştır
+Close tab = Sekmeyi kapat
+Close window = Pencereyi kapat

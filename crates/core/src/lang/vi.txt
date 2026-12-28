@@ -584,3 +584,7 @@ Permissions = Quyền
 Ask Windows at each launch = Hỏi Windows mỗi lần khởi chạy
 Apps opened from this bar may inherit its permissions. = Ứng dụng mở từ thanh này có thể kế thừa quyền của thanh.
 Quit and reopen to apply changes = Thoát rồi mở lại ksn-tar
+Repeat = Lặp lại
+Shuffle = Phát ngẫu nhiên
+Close tab = Đóng thẻ
+Close window = Đóng cửa sổ

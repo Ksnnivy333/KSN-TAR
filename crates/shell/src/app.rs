@@ -522,7 +522,7 @@ impl App {
             self.cancel(Tick::Stats);
         }
         // The second hand: a running timer, or a song that is being looked at.
-        let home = self.shown.panel.as_ref().is_some_and(|p| p.what == What::Home);
+        let home = self.shown.panel.as_ref().is_some_and(|p| matches!(p.what, What::Home | What::Player));
         let playing = self.st.track.as_ref().is_some_and(|t| t.playing);
         let running = self.st.timer.as_ref().filter(|t| t.paused.is_none()).map(|t| t.left());
         if let Some(left) = running {
@@ -576,7 +576,7 @@ impl App {
                 if self.st.timer.as_ref().is_some_and(|t| t.paused.is_none() && t.left().is_zero()) {
                     self.timer_done();
                 }
-                self.dirty |= topic::TIMER | if self.shown.panel.as_ref().is_some_and(|p| p.what == What::Home) { topic::MEDIA } else { 0 };
+                self.dirty |= topic::TIMER | if self.shown.panel.as_ref().is_some_and(|p| matches!(p.what, What::Home | What::Player)) { topic::MEDIA } else { 0 };
             }
             Tick::Stats => {
                 let widget = match self.shown.panel.as_ref().map(|p| &p.what) {
@@ -952,6 +952,10 @@ impl App {
         let st = &mut self.st;
         match m {
             Msg::Key(k) => self.key(k),
+            Msg::TabClosed(ok) => {
+                if !ok { self.say(tr("Close tab"), tr("Not available")); }
+                self.after(Tick::Windows, 150);
+            }
             Msg::Players(players) => {
                 st.players = players;
                 self.dirty |= topic::PLAYERS;
@@ -1506,6 +1510,13 @@ impl App {
         if tasks != st.tasks || list != st.wins {
             self.dirty |= topic::APPS;
         }
+        if !self.switch_all.is_empty() {
+            let selected = st.switch.get(st.selected).copied();
+            self.switch_all.retain(|h| owner.contains_key(h));
+            st.switch.retain(|h| owner.contains_key(h));
+            st.selected = selected.and_then(|h| st.switch.iter().position(|v| *v == h))
+                .unwrap_or_else(|| st.selected.min(st.switch.len().saturating_sub(1)));
+        }
         st.attention.retain(|h| owner.contains_key(h));
         (st.wins, st.owner, st.tasks) = (list, owner, tasks);
         self.activated();
@@ -1706,7 +1717,7 @@ impl App {
         });
         let island = match &what {
             What::Widget(i) => *i,
-            What::Weather | What::Quick(_) => Island::Status,
+            What::Weather | What::Quick(_) | What::Calendar => Island::Status,
             What::Start => Island::Apps,
             What::Windows(_) => Island::Apps,
             _ => Island::Pill,
@@ -1773,7 +1784,7 @@ impl App {
     /// Have ready what a panel is going to show.
     fn prepare(&mut self, w: &What) {
         self.st.mixer = false;
-        let watch = matches!(w, What::Quick(Quick::Sound));
+        let watch = matches!(w, What::Quick(Quick::Sound) | What::Player);
         let _ = self.to.audio.send(audio::Cmd::Watch(watch));
         match w {
             What::Start => {
@@ -1786,6 +1797,11 @@ impl App {
                 }
             }
             What::Clips => self.open_clips(),
+            What::Calendar => {
+                self.st.now = util::local_now();
+                self.st.day = self.st.today();
+                self.set_field(None);
+            }
             What::Home => {
                 self.st.day = self.st.today();
                 self.st.now = util::local_now();
