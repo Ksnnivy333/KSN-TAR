@@ -117,3 +117,70 @@ pub fn colour(link: &Link) {
         STATE.store(IDLE, SeqCst);
     });
 }
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Transfer { Export, Import, Restore }
+pub enum Outcome {
+    Cancelled,
+    Exported(String),
+    Apply(Box<smooth_core::config::Config>),
+}
+
+fn profile_path(save: bool) -> Result<Option<std::path::PathBuf>> {
+    unsafe {
+        let d: IFileDialog = if save {
+            let dialog: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)?;
+            dialog.SetFileName(w!("ksn-tar.json"))?;
+            dialog.cast()?
+        } else {
+            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+            dialog.cast()?
+        };
+        let title = HSTRING::from(format!("ksn-tar · {}", if save { tr("Export") } else { tr("Import") }));
+        d.SetTitle(&title)?;
+        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("ksn-tar (*.json)"), pszSpec: w!("*.json") }])?;
+        d.SetDefaultExtension(w!("json"))?;
+        let flags = if save { FOS_OVERWRITEPROMPT } else { FOS_FILEMUSTEXIST };
+        d.SetOptions(d.GetOptions()? | flags | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_DONTADDTORECENT | FOS_STRICTFILETYPES)?;
+        if let Err(e) = d.Show(None) {
+            if e.code() == ERROR_CANCELLED.to_hresult() { return Ok(None); }
+            return Err(e);
+        }
+        let path = smooth_platform::util::take(d.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?);
+        Ok(Some(path.into()))
+    }
+}
+
+fn choose_profile(op: Transfer, cfg: &smooth_core::config::Config) -> std::result::Result<Outcome,String> {
+    use smooth_core::profile;
+    let path = if op == Transfer::Restore {
+        crate::app::file(profile::BACKUP)
+    } else {
+        let Some(p) = profile_path(op == Transfer::Export).map_err(|e| e.message())? else { return Ok(Outcome::Cancelled) };
+        p
+    };
+    if op == Transfer::Export {
+        profile::export(&path, cfg).map_err(|e| e.to_string())?;
+        return Ok(Outcome::Exported(path.display().to_string()));
+    }
+    let next = profile::load(&path, cfg).map_err(|e| format!("{} · {e}",tr("This file cannot be read")))?;
+    let prompt = HSTRING::from(format!("{}\n\n{}", path.display(), tr("Replace settings? Your current settings will be backed up. Only use trusted files.")));
+    let choice = unsafe { MessageBoxW(None, &prompt, w!("ksn-tar"), MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION | MB_SETFOREGROUND) };
+    Ok(if choice == IDYES { Outcome::Apply(Box::new(next)) } else { Outcome::Cancelled })
+}
+
+pub fn transfer(link: &Link, op: Transfer, cfg: smooth_core::config::Config) {
+    let reply = link.clone();
+    // A native Windows file picker needs its own STA. It must not block the bar.
+    if let Err(e) = std::thread::Builder::new().name("settings file".into()).spawn(move || unsafe {
+        if let Err(e) = CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() {
+            reply.send(Msg::Profile(Err(e.message())));
+            return;
+        }
+        let result = choose_profile(op, &cfg);
+        CoUninitialize();
+        reply.send(Msg::Profile(result));
+    }) {
+        link.send(Msg::Profile(Err(e.to_string())));
+    }
+}

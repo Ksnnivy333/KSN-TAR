@@ -1,8 +1,8 @@
-## ksn-tar 0.9.12 · Estabilidad del reproductor
+## ksn-tar 0.9.13 · Exportar e importar ajustes
 
-- La barra consulta una sola vez el estado de reproducción para actualizar los controles de música, incluida la repetición y el modo aleatorio.
-- La gestión multimedia se ejecuta en un proceso independiente. Si falla, la barra sigue disponible y vuelve a iniciar ese proceso automáticamente.
-- Durante la recuperación, la canción y los controles pueden desaparecer unos segundos. Ver otro proceso de ksn-tar.exe en el Administrador de tareas es normal.
+- En **Configuración → General**, pulsa **Exportar** para guardar tu configuración en JSON. Puedes llevarla a otro equipo con **Importar**.
+- La barra valida el archivo y pide confirmación antes de aplicar los cambios. **Restaurar** recupera la configuración anterior.
+- Los permisos de administrador, el inicio automático y las conexiones privadas permanecen en cada equipo. Revisa el archivo antes de compartirlo porque puede incluir nombres, rutas e identificadores de dispositivos.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 

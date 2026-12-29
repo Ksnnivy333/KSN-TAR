@@ -227,6 +227,20 @@ fn rows(l: &mut List, p: Page) {
     let cfg = &st.cfg;
     match p {
         Page::General => {
+            use crate::pick::Transfer;
+            l.section(&format!("{} · JSON", tr("Settings")));
+            if let Some(mut r) = l.card("", "", 0.0) {
+                let mut actions = vec![(tr("Export"), Transfer::Export), (tr("Import"), Transfer::Import)];
+                if st.can_restore { actions.push((tr("Restore"), Transfer::Restore)); }
+                r = r.inset(6.0, 6.0);
+                let width = (r.w + 6.0) / actions.len() as f32;
+                for (title, op) in actions {
+                    let b = r.cut_left(width - 6.0);
+                    r.cut_left(6.0);
+                    let act = if st.transferring { Act::None } else { Act::Profile(op) };
+                    l.ui.button(b, None, title, Kind::Normal, act);
+                }
+            }
             l.section(tr("Basics"));
             let all = smooth_core::i18n::locales();
             let label = smooth_core::i18n::find(&cfg.general.language).map_or(tr("Auto"), |l| l.name());

@@ -80,6 +80,14 @@ En **Barra**, oculta módulos y ajusta cada tamaño del 50 % al 150 %. Pulsa el 
 | **Inicio** | Pulsa la tecla Windows para abrir el menú desde el grupo de aplicaciones. |
 | **Varios monitores** | La barra reserva espacio para las ventanas maximizadas sin cambiar la resolución. |
 
+## Exportar e importar ajustes
+
+En **Configuración → General → Configuración · JSON**, pulsa **Exportar** para guardar tu perfil o **Importar** para abrir uno generado por ksn-tar. Revisa el nombre del archivo y confirma el cambio. La barra aplica los ajustes sin reiniciar.
+
+- El perfil incluye el cristal, la posición y tamaño de los apartados, los dispositivos seleccionados, los atajos y las aplicaciones fijadas. Los programas y archivos de iconos no se copian.
+- Revisa el JSON antes de compartirlo. Puede incluir tu nombre, ubicación meteorológica, rutas locales e identificadores de dispositivos. Las cuentas de IA, las fuentes privadas, los calendarios, el portapapeles, el inicio automático y los permisos de administrador permanecen en el equipo.
+- **Restaurar** aparece cuando hay una copia anterior. La aplicación conserva una copia en `%LOCALAPPDATA%\SmoothLocal\before-import.json` y la sustituye al aplicar otro perfil. Si necesitas conservar varias, expórtalas con nombres diferentes.
+
 ## Baterías de dispositivos
 
 En **Ajustes → Barra → Baterías de dispositivos**, activa la píldora y elige los dispositivos que quieras ver. Puedes ajustar su tamaño y pulsarla para volver a la selección. La barra muestra hasta cuatro porcentajes y un contador si eliges más.

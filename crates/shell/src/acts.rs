@@ -371,6 +371,13 @@ impl App {
                 self.set(|c| c.weather.town = Some(t));
             }
             Act::Set(f) => self.set(|c| f(c)),
+            Act::Profile(op) => {
+                if !self.st.transferring {
+                    self.st.transferring = true;
+                    self.dirty |= topic::VIEW;
+                    crate::pick::transfer(&self.link, op, self.st.cfg.clone());
+                }
+            }
             Act::Autostart(on) => {
                 if let Err(e) = crate::install::set_autostart(on) {
                     self.say(tr("That did not work"), &e.message());

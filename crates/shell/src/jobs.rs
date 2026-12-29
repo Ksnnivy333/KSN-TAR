@@ -22,6 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 /// Everything that arrives from other threads.
 pub enum Msg {
+    Profile(std::result::Result<crate::pick::Outcome, String>),
     Batteries(Vec<os::batteries::Device>),
     Key(os::keys::Key),
     TabClosed(bool),

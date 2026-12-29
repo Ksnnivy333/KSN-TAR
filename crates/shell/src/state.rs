@@ -234,6 +234,7 @@ pub enum Act {
     Copy(String),
     Town(Town),
     Set(Change),
+    Profile(crate::pick::Transfer),
     Autostart(bool),
     Claude(Claude),
     /// Ask for a new version now.
@@ -455,6 +456,8 @@ pub struct State {
     /// The main one of the screens with a bar.
     pub main: isize,
     pub claude_ready: bool,
+    pub transferring: bool,
+    pub can_restore: bool,
     pub autostart: bool,
 }
 
@@ -567,6 +570,8 @@ impl State {
             monitor: 0,
             main: 0,
             claude_ready: false,
+            transferring: false,
+            can_restore: false,
             autostart: false,
         }
     }

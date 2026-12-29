@@ -1241,6 +1241,30 @@ impl App {
             Msg::ChosenIcon(id, path) => self.set(move |c| {
                 c.bar.icons.insert(id.clone(), path.clone());
             }),
+            Msg::Profile(outcome) => {
+                use crate::pick::Outcome;
+                self.st.transferring = false;
+                self.dirty |= topic::VIEW;
+                match outcome {
+                    Ok(Outcome::Cancelled) => (),
+                    Ok(Outcome::Exported(path)) => self.say(tr("All done"), &path),
+                    Ok(Outcome::Apply(mut next)) => {
+                        match smooth_core::profile::apply(&util::data_dir(), &self.st.cfg, &mut next) {
+                            Err(e) => self.say(tr("That did not work"), &e.to_string()),
+                            Ok(()) => {
+                                self.set(|c| *c = *next);
+                                self.st.can_restore = file(smooth_core::profile::BACKUP).is_file();
+                                let cfg = &self.st.cfg;
+                                for (f, t) in [(Field::Name, &cfg.general.name), (Field::Font, &cfg.look.font)] {
+                                    self.st.drafts.insert(f, TextBox::new(t));
+                                }
+                                self.say(tr("Settings"), tr("All done"));
+                            }
+                        }
+                    }
+                    Err(e) => self.say(tr("That did not work"), &e),
+                }
+            }
             Msg::Picked(p) => self.picked(p),
         }
     }
@@ -1852,6 +1876,7 @@ impl App {
                 for (f, t) in [(Field::Name, &c.general.name), (Field::Font, &c.look.font), (Field::Github, &c.feeds.github)] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
+                self.st.can_restore = file(smooth_core::profile::BACKUP).is_file();
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
             }
