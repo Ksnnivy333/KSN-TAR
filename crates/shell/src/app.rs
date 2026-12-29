@@ -1287,7 +1287,9 @@ impl App {
         let use_wall = self.wallpaper_glass();
         for s in &mut self.screens {
             let wall = self.walls.get(&s.m.id).filter(|_| use_wall);
-            let _ = s.restyle(&self.st, self.motion, solid, wall);
+            // Keep a readable surface while the wallpaper loads or if it is unavailable.
+            let fallback = use_wall && wall.is_none();
+            let _ = s.restyle(&self.st, self.motion, solid || fallback, wall);
         }
         self.dirty = topic::ALL;
     }

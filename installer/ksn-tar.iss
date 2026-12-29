@@ -19,7 +19,7 @@ DefaultDirName={localappdata}\Programs\ksn-tar
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.22000
+MinVersion=10.0.19041
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
@@ -46,6 +46,10 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
+es.SystemDetected=Sistema detectado: %1 (compilación %2).
+en.SystemDetected=Detected system: %1 (build %2).
+es.WallpaperMode=El efecto de cristal usará el fondo de escritorio desenfocado.
+en.WallpaperMode=The glass effect will use the blurred desktop wallpaper.
 es.TryMode=ksn-tar (probar junto a la barra de Windows)
 en.TryMode=ksn-tar (try alongside the Windows taskbar)
 es.Recover=Restaurar la barra de Windows
@@ -80,6 +84,30 @@ Type: files; Name: "{app}\ksn-tar.exe.previous"
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   RunValue = 'SmoothLocal';
+
+function SystemSummary(Build: Cardinal): String;
+var
+  Name: String;
+begin
+  if Build >= 22000 then
+    Name := 'Windows 11'
+  else
+    Name := 'Windows 10';
+  Result := FmtMessage(CustomMessage('SystemDetected'), [Name, IntToStr(Build)]);
+  if Build < 22000 then
+    Result := Result + #13#10 + CustomMessage('WallpaperMode');
+end;
+
+procedure InitializeWizard;
+var
+  Version: TWindowsVersion;
+  Summary: String;
+begin
+  GetWindowsVersionEx(Version);
+  Summary := SystemSummary(Version.Build);
+  Log(Summary);
+  WizardForm.WelcomeLabel2.Caption := WizardForm.WelcomeLabel2.Caption + #13#10#13#10 + Summary;
+end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var

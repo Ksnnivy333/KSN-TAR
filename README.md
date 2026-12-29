@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="docs/hero.svg" width="100%" alt="ksn-tar · Tu barra de tareas en cristal para Windows 11 x64">
+  <img src="docs/hero.svg" width="100%" alt="ksn-tar · Tu barra de tareas en cristal para Windows 10 y 11 x64">
   <br><br>
-  <a href="https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe"><img src="docs/descargar.svg" width="330" alt="Descargar instalador EXE para Windows 11 x64"></a>
+  <a href="https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe"><img src="docs/descargar.svg" width="330" alt="Descargar instalador EXE para Windows 10 y 11 x64"></a>
   <br><br>
   <a href="https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Windows-x64.zip">Versión portátil</a>　·　<a href="https://github.com/Ksnnivy333/KSN-TAR/releases">Novedades</a>　·　<a href="#desinstalar">Desinstalar</a>　·　<a href="https://github.com/Ksnnivy333/KSN-TAR/issues">Informar de un problema</a>
 </div>
@@ -10,7 +10,7 @@
 
 ![Vista de la barra con aplicaciones, música y estadísticas de tamaños distintos](docs/barra.png)
 
-**ksn-tar** es una barra de tareas de código abierto para Windows 11. Agrupa tus aplicaciones, música y controles del sistema en paneles de cristal. Puedes ajustar cada grupo por separado y hacer que el color siga la animación del fondo de cada monitor.
+**ksn-tar** es una barra de tareas de código abierto para Windows 10 y 11. Agrupa tus aplicaciones, música y controles del sistema en paneles de cristal. Puedes ajustar cada grupo por separado y hacer que el color siga la animación del fondo de cada monitor.
 
 <details>
 <summary>Novedades de la versión 0.9.6</summary>
@@ -30,9 +30,9 @@ Desarrollo de la versión 0.9.6 por [MrARL-git](https://github.com/MrARL-git).
 > [!IMPORTANT]
 > **¿Por qué aparece «Windows protegió su PC»?** El instalador y la aplicación aún no tienen firma digital, por lo que Windows no puede verificar el editor. [Microsoft Defender SmartScreen](https://learn.microsoft.com/es-es/windows/apps/package-and-deploy/smartscreen-reputation) también tiene en cuenta la reputación de cada archivo y puede mostrar este aviso al abrir una versión nueva.
 
-1. [Descarga ksn-tar-Setup-x64.exe para Windows 11 x64](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe) desde este repositorio. No necesitas descomprimir nada.
+1. [Descarga ksn-tar-Setup-x64.exe para Windows 10 y 11 x64](https://github.com/Ksnnivy333/KSN-TAR/releases/latest/download/ksn-tar-Setup-x64.exe) desde este repositorio. No necesitas descomprimir nada.
 2. Abre el instalador. Si SmartScreen indica que la aplicación es desconocida, pulsa **Más información**. Comprueba que el archivo se llama `ksn-tar-Setup-x64.exe` y que lo descargaste de **Ksnnivy333/KSN-TAR**. Si confías en la descarga, elige **Ejecutar de todas formas**.
-3. Elige el idioma y sigue el asistente. La instalación se realiza para tu usuario y puedes añadir un acceso al escritorio.
+3. Elige el idioma. El asistente detecta automáticamente Windows 10 (versión 2004, compilación 19041 o posterior) o Windows 11 de 64 bits. En Windows 10, el cristal usa el fondo desenfocado en lugar de las ventanas que hay detrás. La instalación se realiza para tu usuario y puedes añadir un acceso al escritorio.
 4. Abre **ksn-tar** desde Inicio. Para probarla junto a la barra de Windows, desmarca la opción de abrir al terminar y busca **ksn-tar (probar junto a la barra de Windows)** en Inicio.
 
 Si Windows detecta una amenaza concreta o bloquea la ejecución sin ofrecerte la opción de continuar, detén la instalación. Mantén activados SmartScreen y el antivirus.
@@ -104,7 +104,7 @@ Puedes desactivar la consulta al inicio en **Ajustes → Acerca de** y usar **Bu
 
 ## Desinstalar
 
-Abre **Configuración de Windows → Aplicaciones → Aplicaciones instaladas**. Busca **ksn-tar**, abre el menú **⋯** y elige **Desinstalar**. El asistente retira el programa y sus accesos. Tus preferencias y datos locales se conservan en **%LOCALAPPDATA%\SmoothLocal**.
+En **Configuración → Aplicaciones**, abre **Aplicaciones y características** en Windows 10 o **Aplicaciones instaladas** en Windows 11. Busca **ksn-tar**, selecciona la aplicación o abre el menú **⋯** y elige **Desinstalar**. El asistente retira el programa y sus accesos. Tus preferencias y datos locales se conservan en **%LOCALAPPDATA%\SmoothLocal**.
 
 Para cerrar la barra sin desinstalarla, usa **Ajustes → Acerca de → Salir**. Si la barra original no reaparece, busca **Restaurar la barra de Windows** en Inicio. Este acceso también desactiva la ocultación automática de la barra nativa.
 

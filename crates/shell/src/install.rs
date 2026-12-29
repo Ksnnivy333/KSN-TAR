@@ -108,7 +108,7 @@ pub fn install() -> Done {
         std::fs::copy(&from, &to).map_err(wrong)?;
     }
     let path = to.to_string_lossy();
-    apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"))?;
+    apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 10/11"))?;
     let size = to.metadata().map(|m| m.len() / 1024).unwrap_or(0) as u32;
     for (k, v) in [
         ("DisplayName", APP),
@@ -149,7 +149,7 @@ pub fn refresh() {
     }
     let size = to.metadata().map(|m| m.len() / 1024).unwrap_or(0) as u32;
     let path = to.to_string_lossy();
-    let _ = apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 11"));
+    let _ = apps::write_link(&shortcut(), &path, "", tr("A shell for Windows 10/11"));
     let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "DisplayName", APP);
     let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "DisplayIcon", &path);
     let _ = util::reg_set_text(HKEY_CURRENT_USER, REMOVE, "UninstallString", &format!("\"{path}\" --uninstall"));
