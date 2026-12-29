@@ -403,6 +403,7 @@ pub struct State {
     pub plans: Vec<os::power::Plan>,
     pub in_use: os::privacy::InUse,
 
+    pub batteries: Vec<os::batteries::Device>,
     pub stats: os::stats::Stats,
     pub cpu: VecDeque<f32>,
     pub traffic: VecDeque<(f32, f32)>,
@@ -458,6 +459,23 @@ pub struct State {
 }
 
 impl State {
+    pub fn battery_choices(&self) -> Vec<smooth_platform::batteries::Device> {
+        let mut devices = self.batteries.clone();
+        for (id, name) in &self.cfg.bar.battery_devices {
+            if let Some(d) = devices.iter_mut().find(|d| d.id == *id) {
+                if d.name == "Logitech LIGHTSPEED" { d.name.clone_from(name); }
+            } else {
+                devices.push(smooth_platform::batteries::Device { id: id.clone(), name: name.clone(), ..Default::default() });
+            }
+        }
+        devices.sort_by(|a,b| a.id.cmp(&b.id));
+        devices.dedup_by(|a,b| a.id == b.id);
+        devices
+    }
+    pub fn selected_batteries(&self) -> Vec<smooth_platform::batteries::Device> {
+        self.battery_choices().into_iter().filter(|d| self.cfg.bar.battery_devices.contains_key(&d.id)).collect()
+    }
+
     pub fn glass_tint(&self, id: isize) -> Option<Color> {
         let l = &self.cfg.look;
         if l.engine_color {
@@ -506,6 +524,7 @@ impl State {
             mode: None,
             plans: vec![],
             in_use: Default::default(),
+            batteries: vec![],
             stats: Default::default(),
             cpu: Default::default(),
             traffic: Default::default(),

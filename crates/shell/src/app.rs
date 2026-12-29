@@ -36,6 +36,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 /// Things that happen at a time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tick {
+    Batteries,
     StartupCheck,
     Previews,
     StartIcons,
@@ -355,7 +356,7 @@ impl App {
         if a.st.cfg.look.engine_color { a.after(Tick::EngineTint, 1); }
         a.power();
         let now = Instant::now();
-        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
+        for t in [Tick::Batteries, Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
         }
         a.arrived();
@@ -565,6 +566,9 @@ impl App {
             Tick::UpdateNotice => self.notify_available(),
             Tick::Previews => self.dirty |= topic::PREVIEWS,
             Tick::StartIcons => self.dirty |= topic::ICONS,
+            Tick::Batteries => {
+                if self.st.cfg.bar.visible(Island::Batteries) { jobs::batteries(&self.link); }
+            }
             Tick::Minute => {
                 self.st.now = util::local_now();
                 self.dirty |= topic::CLOCK | topic::AGENDA;
@@ -1038,6 +1042,13 @@ impl App {
                     taskbar::cover();
                     self.after(Tick::Cover, 300);
                 }
+            }
+            Msg::Batteries(devices) => {
+                if st.batteries != devices {
+                    st.batteries = devices;
+                    self.dirty |= topic::VIEW;
+                }
+                self.after(Tick::Batteries, 30_000);
             }
             Msg::Stats(s, top) => {
                 st.cpu.push_back(s.cpu);
@@ -2225,6 +2236,9 @@ impl App {
                 self.st.toast = None;
                 self.dirty |= topic::NOTES;
             }
+        }
+        if !was.bar.visible(Island::Batteries) && now.bar.visible(Island::Batteries) {
+            self.after(Tick::Batteries, 1);
         }
         if was.bar.section_sizes != now.bar.section_sizes || was.bar.music_size != now.bar.music_size
             || was.bar.hidden_sections != now.bar.hidden_sections || was.bar.order != now.bar.order || was.bar.show_music != now.bar.show_music {

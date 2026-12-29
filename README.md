@@ -80,6 +80,12 @@ En **Barra**, oculta módulos y ajusta cada tamaño del 50 % al 150 %. Pulsa el 
 | **Inicio** | Pulsa la tecla Windows para abrir el menú desde el grupo de aplicaciones. |
 | **Varios monitores** | La barra reserva espacio para las ventanas maximizadas sin cambiar la resolución. |
 
+## Baterías de dispositivos
+
+En **Ajustes → Barra → Baterías de dispositivos**, activa la píldora y elige los dispositivos que quieras ver. Puedes ajustar su tamaño y pulsarla para volver a la selección. La barra muestra hasta cuatro porcentajes y un contador si eliges más.
+
+La lectura se hace en tu equipo cada 30 segundos. Funciona con dispositivos Bluetooth que informan de su batería a Windows y con algunos receptores USB. Se ha probado con los **SteelSeries Arctis Nova 5** y el **Logitech G502 X PLUS**. Si aparece «—», el dispositivo no ha comunicado su nivel. «≈» indica una estimación por voltaje.
+
 ## Tecla Windows en juegos y permisos
 
 Si un juego se ejecuta como administrador, Windows puede impedir que ksn-tar abra su propio menú de Inicio. Primero comprueba que **Ajustes → Atajos → Tecla Windows** esté activada.

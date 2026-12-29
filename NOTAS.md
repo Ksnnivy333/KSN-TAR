@@ -1,10 +1,10 @@
-## ksn-tar 0.9.10 · Windows 10 y 11 x64
+## ksn-tar 0.9.11 · Baterías de dispositivos
 
-- El instalador detecta y muestra la versión de Windows. Admite Windows 10 desde la compilación 19041 y Windows 11.
-- En Windows 10, el cristal usa el fondo desenfocado. Mientras carga o si no está disponible, la barra utiliza una superficie sólida para mantener el texto legible.
-- En Windows 11 se conserva el cristal en vivo cuando la transparencia está activada.
+Activa **Ajustes → Barra → Baterías de dispositivos** y elige qué dispositivos quieres ver. Puedes ajustar el tamaño de la píldora y pulsarla para cambiar la selección.
 
-La detección de Windows 10 se ha comprobado con números de compilación simulados. Falta validar la barra en un equipo con Windows 10. Para probarla junto a la barra original, usa el acceso de prueba del menú Inicio.
+- El Logitech G502 X PLUS ahora muestra el porcentaje que comunica el ratón a través del receptor LIGHTSPEED.
+- Se ha comprobado la lectura en los SteelSeries Arctis Nova 5. También aparecen dispositivos Bluetooth si Windows proporciona su nivel de batería.
+- La barra consulta los niveles localmente cada 30 segundos. «≈» indica una estimación y «—» indica que no hay una lectura disponible.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 

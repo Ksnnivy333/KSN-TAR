@@ -179,6 +179,7 @@ macro_rules! picks {
 
 pub fn island_name(i: Island) -> &'static str {
     match i {
+        Island::Batteries => tr("Device batteries"),
         Island::Status => tr("Clock and status"),
         Island::Tray => tr("Tray icons"),
         Island::Pill => tr("Pill"),
@@ -294,6 +295,25 @@ fn rows(l: &mut List, p: Page) {
             }
         }
         Page::Bar => {
+            section_switch(l, Island::Batteries);
+            if cfg.bar.visible(Island::Batteries) {
+                let devices = st.battery_choices();
+                if devices.is_empty() { l.note(tr("No paired devices")); }
+                for d in devices {
+                    let on = cfg.bar.battery_devices.contains_key(&d.id);
+                    let status = match d.percent {
+                        None => tr("Not available").to_string(),
+                        Some(_) if d.charging => format!("{} · {}", d.label(), tr("Charging")),
+                        _ => d.label(),
+                    };
+                    let (id, name) = (d.id, d.name);
+                    let label = name.clone();
+                    l.switch(&label, &status, on, Act::Set(Rc::new(move |c| {
+                        if on { c.bar.battery_devices.remove(&id); }
+                        else { c.bar.battery_devices.insert(id.clone(), name.clone()); }
+                    })));
+                }
+            }
             l.section(tr("Visible sections"));
             l.note(tr("Drag to resize. Click a percentage to reset it."));
             for i in [Island::Apps, Island::Pill, Island::Status] {
@@ -306,7 +326,7 @@ fn rows(l: &mut List, p: Page) {
                     }
                 }
             }
-            for i in Island::ALL.iter().copied().filter(|i| !i.fixed() && *i != Island::Github) {
+            for i in Island::ALL.iter().copied().filter(|i| !i.fixed() && !matches!(*i, Island::Github | Island::Batteries)) {
                 section_switch(l, i);
             }
             l.button(tr("Size"), "", tr("Reset sizes"), Act::Set(Rc::new(|c| {

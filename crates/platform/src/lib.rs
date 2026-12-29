@@ -29,3 +29,4 @@ use std::sync::Arc;
 pub type Post<T> = Arc<dyn Fn(T) + Send + Sync>;
 
 pub use windows::core::{Error, Result};
+pub mod batteries;

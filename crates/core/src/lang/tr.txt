@@ -162,6 +162,7 @@ Wi-Fi is off = Wi-Fi kapalı
 Windows hides the network list = Windows ağ listesini gizliyor
 Allow location access for desktop apps = Masaüstü uygulamalarına konum izni verin
 Looking for networks… = Ağlar aranıyor…
+Device batteries = Cihaz pilleri
 Devices = Cihazlar
 Bluetooth is off = Bluetooth kapalı
 No paired devices = Eşleştirilmiş cihaz yok

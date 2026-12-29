@@ -101,6 +101,7 @@ pub enum Island {
     Network,
     Ai,
     Github,
+    Batteries,
     ScreenTime,
     Wallpaper,
     Tray,
@@ -118,6 +119,7 @@ impl Island {
         Island::Network,
         Island::Ai,
         Island::Github,
+        Island::Batteries,
         Island::ScreenTime,
         Island::Wallpaper,
         Island::Tray,
@@ -196,6 +198,7 @@ pub struct Bar {
     pub edge: Edge,
     pub order: Vec<Island>,
     pub hidden_sections: Vec<Island>,
+    pub battery_devices: BTreeMap<String, String>,
     pub section_sizes: BTreeMap<Island, u16>,
     pub music_size: Option<u16>,
     pub compact_music: bool,
@@ -388,6 +391,7 @@ impl Default for Bar {
             edge: Edge::Bottom,
             order: vec![Disk, Memory, Cpu, Status, Pill, Apps, Ai],
             hidden_sections: Vec::new(),
+            battery_devices: BTreeMap::new(),
             section_sizes: BTreeMap::new(),
             music_size: None,
             compact_music: true,
@@ -683,4 +687,19 @@ fn elevation_is_opt_in_and_reversible() {
         cfg = Config::parse(&toml::to_string(&cfg).unwrap());
         assert_eq!(cfg.general.request_admin, enabled);
     }
+}
+
+#[test]
+fn batteries_remember_selected_devices_even_when_hidden() {
+    let mut cfg = Config::default();
+    cfg.bar.set_visible(Island::Batteries, true);
+    cfg.bar.battery_devices.insert("headset-nova".into(), "Arctis".into());
+    cfg.bar.battery_devices.insert("mouse-lightspeed".into(), "G502".into());
+    cfg.bar.section_sizes.insert(Island::Batteries, 120);
+    cfg.bar.set_visible(Island::Batteries, false);
+    let mut saved = Config::parse(&toml::to_string(&cfg).unwrap());
+    assert!(!saved.bar.visible(Island::Batteries));
+    saved.bar.set_visible(Island::Batteries, true);
+    assert_eq!(saved.bar.battery_devices, cfg.bar.battery_devices);
+    assert_eq!(saved.bar.percent(Island::Batteries, false), 120);
 }

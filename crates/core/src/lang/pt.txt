@@ -163,6 +163,7 @@ Wi-Fi is off = O Wi-Fi está desligado
 Windows hides the network list = O Windows oculta a lista de redes
 Allow location access for desktop apps = Permita o acesso à localização para aplicativos da área de trabalho
 Looking for networks… = Procurando redes…
+Device batteries = Baterias dos dispositivos
 Devices = Dispositivos
 Bluetooth is off = O Bluetooth está desligado
 No paired devices = Nenhum dispositivo emparelhado

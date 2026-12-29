@@ -88,6 +88,13 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
     let island = |s: &str| Island::ALL.iter().copied().find(|i| format!("{i:?}").to_lowercase() == s);
     Some(vec![match name {
         "bar" => return Some(vec![]),
+        "batteries" | "battery-settings" => {
+            st.batteries = smooth_platform::batteries::scan();
+            st.cfg.bar.order = vec![Island::Apps,Island::Pill,Island::Batteries,Island::Status];
+            st.cfg.bar.battery_devices = st.batteries.iter().map(|d|(d.id.clone(),d.name.clone())).collect();
+            if name == "batteries" { return Some(vec![]); }
+            What::Settings(Page::Bar)
+        }
         "bar-sizes" => {
             st.code = None;
             st.cfg.bar.order = vec![Island::Disk, Island::Memory, Island::Cpu, Island::Apps, Island::Pill, Island::Status, Island::Ai];

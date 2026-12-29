@@ -22,6 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 /// Everything that arrives from other threads.
 pub enum Msg {
+    Batteries(Vec<os::batteries::Device>),
     Key(os::keys::Key),
     TabClosed(bool),
     Track(Option<os::media::Track>),
@@ -292,6 +293,11 @@ pub fn recent(link: &Link) {
     let link = link.clone();
     thread("recent", move || link.send(Msg::Recent(os::apps::recent(6))));
 }
+pub fn batteries(link: &Link) {
+    let link = link.clone();
+    thread("batteries", move || link.send(Msg::Batteries(os::batteries::scan())));
+}
+
 pub fn wallpapers(link: &Link) {
     let link = link.clone();
     thread("wallpapers", move || link.send(Msg::Wallpapers(os::wallpaper::choices(60))));

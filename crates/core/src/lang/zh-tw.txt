@@ -162,6 +162,7 @@ Wi-Fi is off = Wi-Fi 已關閉
 Windows hides the network list = Windows 隱藏了網路清單
 Allow location access for desktop apps = 請允許傳統型應用程式存取位置
 Looking for networks… = 正在尋找網路…
+Device batteries = 裝置電量
 Devices = 裝置
 Bluetooth is off = 藍牙已關閉
 No paired devices = 沒有已配對的裝置

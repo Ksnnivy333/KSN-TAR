@@ -161,6 +161,7 @@ Wi-Fi is off = Wi-Fi가 꺼져 있습니다
 Windows hides the network list = Windows에서 네트워크 목록을 숨기고 있습니다
 Allow location access for desktop apps = 데스크톱 앱의 위치 액세스를 허용하세요
 Looking for networks… = 네트워크 검색 중…
+Device batteries = 장치 배터리
 Devices = 장치
 Bluetooth is off = Bluetooth가 꺼져 있습니다
 No paired devices = 페어링된 장치 없음

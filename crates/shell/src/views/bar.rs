@@ -105,6 +105,7 @@ fn draw_base(ui: &mut Ui, i: Island) {
         s.tip = match i {
             Island::Ai if st.cfg.ai.detail == Detail::Rings => Some(s.detail.clone()),
             Island::Pill if st.pill() == Pill::Media && st.cfg.bar.compact_music => Some(s.label.clone()),
+            Island::Batteries => Some(if s.detail.is_empty() { tr("Choose").into() } else { s.detail.clone() }),
             Island::ShowDesktop => Some(s.label.clone()),
             _ => None,
         };
@@ -128,6 +129,7 @@ fn detail(st: &State, i: Island) -> String {
             let what = if st.cfg.ai.count == Count::Left && !all.is_empty() { format!("{} ", tr("Left:")) } else { String::new() };
             what + &all.join(", ")
         }
+        Island::Batteries => st.selected_batteries().iter().map(|d| format!("{} {}",d.name,d.label())).collect::<Vec<_>>().join(" · "),
         Island::ScreenTime => span(st.screen.total(Date::of(st.now))),
         _ => String::new(),
     }
@@ -164,6 +166,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Network => w("Network"),
         Island::Ai => w("AI limits"),
         Island::Github => w("GitHub"),
+        Island::Batteries => Some((tr("Device batteries").into(), Act::Open(What::Settings(Page::Bar)))),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
@@ -350,6 +353,38 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
     }
     f.gap(10.0);
     match i {
+        Island::Batteries => {
+            let devices = st.selected_batteries();
+            if devices.is_empty() {
+                f.icon(g::BATTERY[7], 17.0, c.dim);
+                f.gap(5.0);
+                f.text(tr("Choose"), 12.5, 500, c.text);
+            }
+            for (index,d) in devices.iter().take(4).enumerate() {
+                if index > 0 {
+                    f.gap(9.0);
+                    f.add(1.0, |ui,r| ui.p.fill(r.center(1.0, 15.0), 0.5, c.track));
+                    f.gap(9.0);
+                }
+                let glyph = match d.id.as_str() {
+                    "headset-nova" => g::HEADPHONES,
+                    "mouse-lightspeed" => '\u{E962}',
+                    _ => g::BATTERY[d.percent.unwrap_or(0) as usize / 10],
+                };
+                let color = match d.percent {
+                    None => c.dim,
+                    Some(_) if d.charging => c.good,
+                    Some(0..=10) => c.bad,
+                    Some(11..=20) => c.warn,
+                    _ => c.text,
+                };
+                f.icon(glyph, 16.0, color);
+                f.gap(5.0);
+                f.sized(&d.label(), if d.estimated { "≈88%" } else { "88%" }, 13.0, 600, color);
+                if d.charging { f.icon(g::BOLT, 12.0, c.good); }
+            }
+            if devices.len() > 4 { f.text(&format!(" +{}",devices.len()-4), 12.5, 500, c.dim); }
+        }
         Island::Memory => {
             let s = &st.stats;
             let v = if s.mem_total > 0 { s.mem_used as f32 / s.mem_total as f32 } else { 0.0 };

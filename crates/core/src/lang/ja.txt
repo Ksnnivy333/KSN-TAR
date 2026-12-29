@@ -162,6 +162,7 @@ Wi-Fi is off = Wi-Fiはオフです
 Windows hides the network list = ネットワーク一覧を取得できません
 Allow location access for desktop apps = デスクトップアプリに位置情報へのアクセスを許可してください
 Looking for networks… = ネットワークを探しています…
+Device batteries = デバイスのバッテリー
 Devices = デバイス
 Bluetooth is off = Bluetoothはオフです
 No paired devices = ペアリング済みのデバイスはありません
