@@ -1,10 +1,8 @@
-## ksn-tar 0.9.11 · Baterías de dispositivos
+## ksn-tar 0.9.12 · Estabilidad del reproductor
 
-Activa **Ajustes → Barra → Baterías de dispositivos** y elige qué dispositivos quieres ver. Puedes ajustar el tamaño de la píldora y pulsarla para cambiar la selección.
-
-- El Logitech G502 X PLUS ahora muestra el porcentaje que comunica el ratón a través del receptor LIGHTSPEED.
-- Se ha comprobado la lectura en los SteelSeries Arctis Nova 5. También aparecen dispositivos Bluetooth si Windows proporciona su nivel de batería.
-- La barra consulta los niveles localmente cada 30 segundos. «≈» indica una estimación y «—» indica que no hay una lectura disponible.
+- La barra consulta una sola vez el estado de reproducción para actualizar los controles de música, incluida la repetición y el modo aleatorio.
+- La gestión multimedia se ejecuta en un proceso independiente. Si falla, la barra sigue disponible y vuelve a iniciar ese proceso automáticamente.
+- Durante la recuperación, la canción y los controles pueden desaparecer unos segundos. Ver otro proceso de ksn-tar.exe en el Administrador de tareas es normal.
 
 Si ya tienes ksn-tar, abre **Ajustes → Acerca de → Buscar actualización**. Para una instalación nueva, consulta la [guía de instalación y del aviso de SmartScreen](https://github.com/Ksnnivy333/KSN-TAR#instalar).
 

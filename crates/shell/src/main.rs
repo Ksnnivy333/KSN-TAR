@@ -9,6 +9,7 @@ mod input;
 mod install;
 mod jobs;
 mod live;
+mod media_worker;
 mod layout;
 mod overlay;
 mod pick;
@@ -44,6 +45,10 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let arg = |i: usize| args.get(i).map_or("", |s| s.as_str());
     let first = arg(0);
+    if first == "--media-worker" {
+        if let Ok(generation) = arg(1).parse::<u32>() { media_worker::run(generation); }
+        return;
+    }
     if first.starts_with("chrome-extension://") { return; }
     if matches!(first, "--render" | "--help" | "-h" | "/?" | "--version") {
         // A program without a console can still write to the one it was started from.

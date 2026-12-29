@@ -1,6 +1,7 @@
 //! What is playing, from whichever app plays it.
 use crate::image::{self, Pixels};
 use crate::Post;
+use serde::{Deserialize, Serialize};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::time::Instant;
@@ -10,6 +11,7 @@ use windows::Media::Control::*;
 use windows::Media::MediaPlaybackAutoRepeatMode as NativeRepeat;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize)]
 pub enum Repeat { Off, One, All }
 
 impl Repeat {
@@ -35,9 +37,11 @@ fn repeat_cycles_and_wakes_before_the_end() {
     assert!(restart_delay(180.0, 180.0).is_zero());
 }
 
-fn repeat_mode(s: &Session) -> Option<Repeat> {
-    let info = s.GetPlaybackInfo().ok()?;
-    if !info.Controls().ok()?.IsRepeatEnabled().ok()? { return None; }
+type Playback = GlobalSystemMediaTransportControlsSessionPlaybackInfo;
+type Controls = GlobalSystemMediaTransportControlsSessionPlaybackControls;
+
+fn repeat_mode(info: &Playback, controls: &Controls) -> Option<Repeat> {
+    if !controls.IsRepeatEnabled().ok()? { return None; }
     match info.AutoRepeatMode().and_then(|v| v.Value()).ok()? {
         NativeRepeat::Track => Some(Repeat::One),
         NativeRepeat::List => Some(Repeat::All),
@@ -45,9 +49,8 @@ fn repeat_mode(s: &Session) -> Option<Repeat> {
     }
 }
 
-fn shuffle_mode(s: &Session) -> Option<bool> {
-    let info = s.GetPlaybackInfo().ok()?;
-    if !info.Controls().ok()?.IsShuffleEnabled().ok()? { return None; }
+fn shuffle_mode(info: &Playback, controls: &Controls) -> Option<bool> {
+    if !controls.IsShuffleEnabled().ok()? { return None; }
     info.IsShuffleActive().and_then(|v| v.Value()).ok()
 }
 
@@ -57,15 +60,18 @@ type Session = GlobalSystemMediaTransportControlsSession;
 type Manager = GlobalSystemMediaTransportControlsSessionManager;
 
 #[derive(Clone, Debug)]
+#[derive(Serialize, Deserialize)]
 pub struct Track {
     pub app: String,
     pub title: String,
     pub artist: String,
+    #[serde(skip)]
     pub cover: Option<Arc<Pixels>>,
     pub playing: bool,
     /// Seconds at the moment `at`.
     pub position: f64,
     pub duration: f64,
+    #[serde(skip, default = "Instant::now")]
     pub at: Instant,
     pub can_next: bool,
     pub can_prev: bool,
@@ -101,6 +107,7 @@ impl PartialEq for Track {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize)]
 pub enum Cmd {
     /// Sessions came or went; look again.
     Sessions,
@@ -121,6 +128,7 @@ pub enum Cmd {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Serialize, Deserialize)]
 pub enum Button {
     Previous,
     Play,
@@ -130,6 +138,7 @@ pub enum Button {
 
 /// Window previews need only the transport state, even for players that are not current.
 #[derive(Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize)]
 pub struct Player {
     pub key: u64,
     pub app: String,
@@ -270,16 +279,25 @@ fn read(s: &Session, song: &(String, String, Option<Arc<Pixels>>), sources: usiz
         can_prev: c.IsPreviousEnabled()?,
         can_seek: c.IsPlaybackPositionEnabled()? && end > 0.0,
         can_toggle: c.IsPlayPauseToggleEnabled()? || if playing { c.IsPauseEnabled()? } else { c.IsPlayEnabled()? },
-        repeat: repeat_mode(s),
-        shuffle: shuffle_mode(s),
+        repeat: repeat_mode(&i, &c),
+        shuffle: shuffle_mode(&i, &c),
         sources,
     })
 }
 
 pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Sender<Cmd> {
+    start_with_exit(post, post_players, 0, || {})
+}
+
+pub fn start_with_exit(post: Post<Option<Track>>, post_players: Post<Vec<Player>>, generation: u32, done: impl FnOnce() + Send + 'static) -> Sender<Cmd> {
     let (tx, rx) = channel();
     let own = tx.clone();
     crate::util::thread("media", move || {
+        struct OnExit<F: FnOnce()>(Option<F>);
+        impl<F: FnOnce()> Drop for OnExit<F> {
+            fn drop(&mut self) { if let Some(done) = self.0.take() { done(); } }
+        }
+        let _exit = OnExit(Some(done));
         let Ok(m) = Manager::RequestAsync().and_then(|a| a.join()) else { return };
         let send = own.clone();
         let _ = m.CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
@@ -300,7 +318,7 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
         let mut cmd = Cmd::Sessions;
         let mut transports = Vec::new();
         let mut players = Vec::new();
-        let mut sequence = 0;
+        let mut sequence = (generation as u64) << 32;
         let mut all: Vec<Session> = vec![];
         loop {
             if cmd == Cmd::Sessions {
@@ -355,7 +373,7 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
                         }
                     }
                     Cmd::Repeat => {
-                        if let Some(mode) = repeat_mode(s) {
+                        if let Some(mode) = s.GetPlaybackInfo().ok().and_then(|i| repeat_mode(&i, &i.Controls().ok()?)) {
                             s.TryChangeAutoRepeatModeAsync(mode.next()).map(|_| ())
                         } else {
                             loop_one = !loop_one && last.as_ref().is_some_and(|t| t.can_seek && t.duration > 2.0);
@@ -364,7 +382,7 @@ pub fn start(post: Post<Option<Track>>, post_players: Post<Vec<Player>>) -> Send
                         }
                     }
                     Cmd::Shuffle => {
-                        if let Some(on) = shuffle_mode(s) {
+                        if let Some(on) = s.GetPlaybackInfo().ok().and_then(|i| shuffle_mode(&i, &i.Controls().ok()?)) {
                             s.TryChangeShuffleActiveAsync(!on).map(|_| ())
                         } else { Ok(()) }
                     }
